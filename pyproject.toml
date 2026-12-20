@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=75.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlas-bridge"
+version = "1.1.0.dev0"
+description = "Standalone, restricted-transport message bridge between Atlas controller runtimes and isolated worker agents."
+readme = "README.md"
+requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications",
+    "Topic :: System :: Distributed Computing",
+]
+dependencies = []
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.30.0,<2.0.0",
+]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+    "build>=1.2",
+]
+
+[project.scripts]
+atlas-bridge-client = "atlas_bridge.client:main"
+atlas-bridge-endpoint = "atlas_bridge.endpoint:main"
+atlas-bridge-gateway = "atlas_bridge.gateway:main"
+atlas-bridge-workers = "atlas_bridge.workers:main"
+atlas-bridge-worker-client = "atlas_bridge.worker_client:main"
+atlas-bridge-adapter = "atlas_bridge.worker_adapter:cli"
+atlas-bridge-mcp = "atlas_bridge.atlas_mcp:main"
+atlas-bridge-register = "atlas_bridge.register:main"
+atlas-bridge-verify = "atlas_bridge.verify:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "linux_only: requires POSIX AF_UNIX/SO_PEERCRED/fcntl behavior",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = [
+    "S603",  # subprocess calls intentionally invoke fixed SSH/Python commands
+    "S607",  # partial executable path ('ssh') intentional on POSIX
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S108", "S603", "S607", "S105", "S106"]

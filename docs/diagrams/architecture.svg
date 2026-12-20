@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 560" width="1180" height="560" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Atlas Bridge Architecture</title>
+  <desc id="arch-desc">Restricted-transport message bridge connecting controller clients, a bridge host queue and socket server, and isolated worker runtimes.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .zone { fill: #11161d; stroke: #30363d; stroke-width: 1.5; rx: 12; }
+      .card { fill: #161b22; stroke-width: 1.5; rx: 8; }
+      .card-ctrl { stroke: #58a6ff; }
+      .card-bridge { stroke: #d29922; }
+      .card-worker { stroke: #3fb950; }
+      .card-muted { stroke: #6e7681; }
+      .title { fill: #e6edf3; font: 700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .subtitle { fill: #8b949e; font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .zone-label { fill: #c9d1d9; font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; letter-spacing: 0.4px; }
+      .zone-sub { fill: #8b949e; font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .box-title { fill: #e6edf3; font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .box-code { fill: #8b949e; font: 400 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .edge-label { fill: #c9d1d9; font: 500 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .edge-bg { fill: #0d1117; stroke: #30363d; stroke-width: 1; rx: 4; }
+      .line-ctrl { stroke: #58a6ff; stroke-width: 2; fill: none; }
+      .line-bridge { stroke: #d29922; stroke-width: 2; fill: none; }
+      .line-worker { stroke: #3fb950; stroke-width: 2; fill: none; }
+      .line-muted { stroke: #8b949e; stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+      .legend-text { fill: #8b949e; font: 400 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+    </style>
+    <marker id="arrow-ctrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="arrow-bridge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#d29922"/>
+    </marker>
+    <marker id="arrow-worker" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b949e"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect class="bg" x="0" y="0" width="1180" height="560"/>
+
+  <!-- Header -->
+  <text class="title" x="36" y="42">Atlas Bridge — Component Architecture</text>
+  <text class="subtitle" x="36" y="64">Authenticated transport boundaries, isolated per-agent queues, and local socket dispatch (reference design)</text>
+
+  <!-- Zone 1: Controller -->
+  <rect class="zone" x="36" y="92" width="268" height="394" rx="12"/>
+  <text class="zone-label" x="56" y="120">CONTROLLER DEVICE</text>
+  <text class="zone-sub" x="56" y="137">role: atlas (ATLAS_AGENT_ID)</text>
+
+  <rect class="card card-ctrl" x="56" y="160" width="228" height="82" rx="8"/>
+  <text class="box-title" x="72" y="185">MCP Stdio Server</text>
+  <text class="box-code" x="72" y="205">atlas_bridge.atlas_mcp</text>
+  <text class="box-code" x="72" y="222">10 tools · threaded SSH calls</text>
+
+  <rect class="card card-ctrl" x="56" y="264" width="228" height="72" rx="8"/>
+  <text class="box-title" x="72" y="289">SSH CLI Client</text>
+  <text class="box-code" x="72" y="309">atlas_bridge.client</text>
+  <text class="box-code" x="72" y="325">prepare · send · read · list · wait</text>
+
+  <rect class="card card-muted" x="56" y="376" width="228" height="78" rx="8"/>
+  <text class="box-title" x="72" y="401">Reference Vault (Local)</text>
+  <text class="box-code" x="72" y="421">ATLAS_VAULT (read-only)</text>
+  <text class="box-code" x="72" y="437">path-checked · 64 KiB cap</text>
+
+  <!-- Local vault arrow -->
+  <path class="line-muted" d="M 56 201 L 46 201 L 46 415 L 54 415" marker-end="url(#arrow-muted)"/>
+
+  <!-- Zone 2: Bridge Host -->
+  <rect class="zone" x="404" y="92" width="372" height="394" rx="12"/>
+  <text class="zone-label" x="424" y="120">BRIDGE HOST</text>
+  <text class="zone-sub" x="424" y="137">dedicated service account (ATLAS_SERVER_USER)</text>
+
+  <rect class="card card-bridge" x="424" y="160" width="332" height="68" rx="8"/>
+  <text class="box-title" x="440" y="185">Forced SSH Gateway</text>
+  <text class="box-code" x="440" y="205">atlas_bridge.gateway · rejects SSH_ORIGINAL_COMMAND</text>
+  <text class="box-code" x="440" y="220">umask 0077 · 20s alarm · 64 KiB max</text>
+
+  <rect class="card card-bridge" x="424" y="256" width="332" height="80" rx="8"/>
+  <text class="box-title" x="440" y="281">Queue Dispatcher &amp; Protocol Gate</text>
+  <text class="box-code" x="440" y="301">atlas_bridge.endpoint + protocol</text>
+  <text class="box-code" x="440" y="317">lock · validate · rate/pending limits · fsync</text>
+
+  <rect class="card card-bridge" x="424" y="366" width="158" height="94" rx="8"/>
+  <text class="box-title" x="438" y="391">Per-Agent Queue</text>
+  <text class="box-code" x="438" y="411">&lt;queue&gt;/&lt;agent&gt;/</text>
+  <text class="box-code" x="438" y="427">&lt;cid&gt;.json + .lock</text>
+  <text class="box-code" x="438" y="445">mode 0700 · 30d prune</text>
+
+  <rect class="card card-worker" x="598" y="366" width="158" height="94" rx="8"/>
+  <text class="box-title" x="612" y="391">Worker Socket</text>
+  <text class="box-code" x="612" y="411">atlas_bridge.workers</text>
+  <text class="box-code" x="612" y="427">@atlas-bridge-v1</text>
+  <text class="box-code" x="612" y="445">SO_PEERCRED · 45s idle</text>
+
+  <!-- Internal bridge arrows -->
+  <path class="line-bridge" d="M 590 228 L 590 254" marker-end="url(#arrow-bridge)"/>
+  <path class="line-bridge" d="M 503 336 L 503 364" marker-end="url(#arrow-bridge)"/>
+  <path class="line-worker" d="M 677 366 L 677 338" marker-end="url(#arrow-worker)"/>
+
+  <!-- Zone 3: Worker Runtime -->
+  <rect class="zone" x="876" y="92" width="268" height="394" rx="12"/>
+  <text class="zone-label" x="896" y="120">WORKER RUNTIME</text>
+  <text class="zone-sub" x="896" y="137">role: worker (isolated per agent)</text>
+
+  <rect class="card card-worker" x="896" y="160" width="228" height="82" rx="8"/>
+  <text class="box-title" x="912" y="185">Worker SSH Adapter</text>
+  <text class="box-code" x="912" y="205">atlas_bridge.worker_adapter</text>
+  <text class="box-code" x="912" y="222">idle gate · throttle · lease state</text>
+
+  <rect class="card card-worker" x="896" y="268" width="228" height="72" rx="8"/>
+  <text class="box-title" x="912" y="293">Local Socket Client</text>
+  <text class="box-code" x="912" y="313">atlas-worker / worker_client</text>
+  <text class="box-code" x="912" y="329">verifies server UID via SO_PEERCRED</text>
+
+  <rect class="card card-muted" x="896" y="376" width="228" height="78" rx="8"/>
+  <text class="box-title" x="912" y="401">Completion Outbox</text>
+  <text class="box-code" x="912" y="421">atlas_bridge.agent_outbox</text>
+  <text class="box-code" x="912" y="437">SQLite FULL sync · 120s lease</text>
+
+  <!-- Internal worker arrows -->
+  <path class="line-worker" d="M 1010 242 L 1010 266" marker-end="url(#arrow-worker)"/>
+  <path class="line-muted" d="M 1124 201 L 1134 201 L 1134 415 L 1126 415" marker-end="url(#arrow-muted)"/>
+
+  <!-- Cross-zone transport: Controller -> Bridge -->
+  <path class="line-ctrl" d="M 284 194 L 422 194" marker-end="url(#arrow-ctrl)"/>
+  <path class="line-ctrl" d="M 284 300 L 342 300 L 342 204 L 422 204" marker-end="url(#arrow-ctrl)"/>
+  <rect class="edge-bg" x="308" y="164" width="88" height="22" rx="4"/>
+  <text class="edge-label" x="316" y="179">SSH key auth</text>
+
+  <!-- Cross-zone transport: Worker -> Bridge -->
+  <path class="line-worker" d="M 896 304 L 832 304 L 832 413 L 758 413" marker-end="url(#arrow-worker)"/>
+  <rect class="edge-bg" x="783" y="346" width="90" height="34" rx="4"/>
+  <text class="edge-label" x="791" y="361">SSH + local</text>
+  <text class="edge-label" x="791" y="374">AF_UNIX sock</text>
+
+  <!-- Legend -->
+  <line class="line-ctrl" x1="36" y1="520" x2="68" y2="520"/>
+  <text class="legend-text" x="76" y="524">Controller transport (role=atlas)</text>
+
+  <line class="line-bridge" x1="292" y1="520" x2="324" y2="520"/>
+  <text class="legend-text" x="332" y="524">Validated queue operations</text>
+
+  <line class="line-worker" x1="520" y1="520" x2="552" y2="520"/>
+  <text class="legend-text" x="560" y="524">Worker transport (role=worker, peer UID checked)</text>
+
+  <line class="line-muted" x1="876" y1="520" x2="908" y2="520"/>
+  <text class="legend-text" x="916" y="524">Local-only storage / optional hook</text>
+</svg>

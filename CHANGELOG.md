@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to Atlas Bridge will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Provider-independent worker adapter with a configurable runtime label, private state directory and SSH settings.
+- Optional local context files with configurable paths and a 64 KiB limit per file.
+- MCP and CLI controllers, persistent queues, lease recovery and a synthetic end-to-end test.

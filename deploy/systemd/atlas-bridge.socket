@@ -1,0 +1,10 @@
+[Unit]
+Description=Atlas Bridge local worker socket
+
+[Socket]
+# Abstract Unix domain socket. Match ATLAS_SOCKET_NAME in service.env.
+ListenStream=@atlas-bridge-v1
+Backlog=16
+
+[Install]
+WantedBy=sockets.target

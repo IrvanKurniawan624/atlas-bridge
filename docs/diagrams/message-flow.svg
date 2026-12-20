@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 680" width="1180" height="680" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">Atlas Bridge Message Flow</title>
+  <desc id="flow-desc">Sequence diagram showing request enqueue, idle-gated peek, leased claim, optional renewal, reply delivery, completion outbox recording, and controller retrieval.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0d1117; }
+      .title { fill: #e6edf3; font: 700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .subtitle { fill: #8b949e; font: 400 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .actor { fill: #161b22; stroke-width: 1.5; rx: 8; }
+      .actor-ctrl { stroke: #58a6ff; }
+      .actor-bridge { stroke: #d29922; }
+      .actor-worker { stroke: #3fb950; }
+      .actor-outbox { stroke: #a371f7; }
+      .actor-title { fill: #e6edf3; font: 600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; text-anchor: middle; }
+      .actor-sub { fill: #8b949e; font: 400 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-anchor: middle; }
+      .lifeline { stroke: #30363d; stroke-width: 1.5; stroke-dasharray: 5 5; }
+      .msg-ctrl { stroke: #58a6ff; stroke-width: 2; fill: none; }
+      .msg-ctrl-ret { stroke: #58a6ff; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+      .msg-worker { stroke: #3fb950; stroke-width: 2; fill: none; }
+      .msg-worker-ret { stroke: #3fb950; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+      .msg-outbox { stroke: #a371f7; stroke-width: 2; fill: none; }
+      .label { fill: #e6edf3; font: 500 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .label-muted { fill: #8b949e; font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+      .step-bg { fill: #161b22; stroke: #30363d; stroke-width: 1; rx: 9; }
+      .step-num { fill: #e6edf3; font: 700 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-anchor: middle; }
+      .frame { fill: rgba(210, 153, 34, 0.06); stroke: #d29922; stroke-width: 1.2; stroke-dasharray: 4 3; rx: 6; }
+      .frame-tag { fill: #d29922; font: 600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .note { fill: #161b22; stroke: #30363d; stroke-width: 1.2; rx: 6; }
+      .note-accent { fill: #161b22; stroke: #d29922; stroke-width: 1.2; rx: 6; }
+      .note-text { fill: #c9d1d9; font: 400 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; text-anchor: middle; }
+    </style>
+    <marker id="m-ctrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#58a6ff"/>
+    </marker>
+    <marker id="m-worker" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3fb950"/>
+    </marker>
+    <marker id="m-outbox" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#a371f7"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1180" height="680"/>
+
+  <!-- Header -->
+  <text class="title" x="36" y="42">Atlas Bridge — Message Flow &amp; Lease Lifecycle</text>
+  <text class="subtitle" x="36" y="64">Turn-based idempotent delivery with idle-gated polling, 120s leases, and decoupled completion reporting</text>
+
+  <!-- Actors (centers: 150, 450, 750, 1030) -->
+  <rect class="actor actor-ctrl" x="50" y="88" width="200" height="54" rx="8"/>
+  <text class="actor-title" x="150" y="112">Controller</text>
+  <text class="actor-sub" x="150" y="129">atlas_mcp / client</text>
+
+  <rect class="actor actor-bridge" x="350" y="88" width="200" height="54" rx="8"/>
+  <text class="actor-title" x="450" y="112">Bridge Queue</text>
+  <text class="actor-sub" x="450" y="129">gateway + endpoint</text>
+
+  <rect class="actor actor-worker" x="650" y="88" width="200" height="54" rx="8"/>
+  <text class="actor-title" x="750" y="112">Worker Adapter</text>
+  <text class="actor-sub" x="750" y="129">worker_adapter</text>
+
+  <rect class="actor actor-outbox" x="930" y="88" width="200" height="54" rx="8"/>
+  <text class="actor-title" x="1030" y="112">Completion Outbox</text>
+  <text class="actor-sub" x="1030" y="129">agent_outbox (SQLite)</text>
+
+  <!-- Lifelines -->
+  <line class="lifeline" x1="150" y1="142" x2="150" y2="628"/>
+  <line class="lifeline" x1="450" y1="142" x2="450" y2="628"/>
+  <line class="lifeline" x1="750" y1="142" x2="750" y2="628"/>
+  <line class="lifeline" x1="1030" y1="142" x2="1030" y2="628"/>
+
+  <!-- Step 1: Send request -->
+  <circle class="step-bg" cx="132" cy="176" r="10"/>
+  <text class="step-num" x="132" y="180">1</text>
+  <path class="msg-ctrl" d="M 150 180 L 444 180" marker-end="url(#m-ctrl)"/>
+  <text class="label" x="166" y="172">send (turn=1, idempotency_key=tid:1)</text>
+  <text class="label-muted" x="166" y="196">lock -&gt; validate schema &amp; limits -&gt; atomic fsync save</text>
+
+  <!-- Step 2: Pending ack -->
+  <path class="msg-ctrl-ret" d="M 450 220 L 156 220" marker-end="url(#m-ctrl)"/>
+  <text class="label" x="180" y="213">status: "pending" (queued only)</text>
+
+  <!-- Step 3: Priority gate note -->
+  <rect class="note" x="635" y="238" width="230" height="32" rx="6"/>
+  <text class="note-text" x="750" y="258">Verify priority channel idle &amp; throttle</text>
+
+  <!-- Step 4: Peek -->
+  <circle class="step-bg" cx="768" cy="296" r="10"/>
+  <text class="step-num" x="768" y="300">2</text>
+  <path class="msg-worker" d="M 750 300 L 456 300" marker-end="url(#m-worker)"/>
+  <text class="label" x="476" y="292">peek (max 1 transient retry)</text>
+  <path class="msg-worker-ret" d="M 450 326 L 744 326" marker-end="url(#m-worker)"/>
+  <text class="label" x="512" y="319">true (pending work exists)</text>
+
+  <!-- Step 5: Claim -->
+  <circle class="step-bg" cx="768" cy="360" r="10"/>
+  <text class="step-num" x="768" y="364">3</text>
+  <path class="msg-worker" d="M 750 364 L 456 364" marker-end="url(#m-worker)"/>
+  <text class="label" x="476" y="356">health + claim (never auto-retried)</text>
+  <path class="msg-worker-ret" d="M 450 392 L 744 392" marker-end="url(#m-worker)"/>
+  <text class="label" x="472" y="385">lease (120s TTL) + history</text>
+
+  <!-- Optional renew frame -->
+  <rect class="frame" x="424" y="410" width="352" height="58" rx="6"/>
+  <text class="frame-tag" x="434" y="425">OPT · long task (~45s interval)</text>
+  <circle class="step-bg" cx="768" cy="443" r="10"/>
+  <text class="step-num" x="768" y="447">4</text>
+  <path class="msg-worker" d="M 750 446 L 456 446" marker-end="url(#m-worker)"/>
+  <text class="label" x="488" y="439">renew (lease) -&gt; status: "claimed"</text>
+
+  <!-- Step 6: Persist reply locally -->
+  <rect class="note" x="632" y="482" width="236" height="30" rx="6"/>
+  <text class="note-text" x="750" y="501">Persist reply locally before SSH send</text>
+
+  <!-- Step 7: Reply -->
+  <circle class="step-bg" cx="768" cy="534" r="10"/>
+  <text class="step-num" x="768" y="538">5</text>
+  <path class="msg-worker" d="M 750 538 L 456 538" marker-end="url(#m-worker)"/>
+  <text class="label" x="472" y="530">reply (turn=2, lease) -&gt; clear lease</text>
+  <path class="msg-worker-ret" d="M 450 564 L 744 564" marker-end="url(#m-worker)"/>
+  <text class="label" x="486" y="557">status: "response" (unlink local state)</text>
+
+  <!-- Step 8: Outbox -->
+  <circle class="step-bg" cx="1048" cy="552" r="10"/>
+  <text class="step-num" x="1048" y="556">6</text>
+  <path class="msg-outbox" d="M 750 556 L 1024 556" marker-end="url(#m-outbox)"/>
+  <text class="label" x="782" y="548">add(atlas, tid, status)</text>
+  <text class="label-muted" x="782" y="572">flush() with backoff · decoupled</text>
+
+  <!-- Step 9: Controller reads response -->
+  <circle class="step-bg" cx="132" cy="596" r="10"/>
+  <text class="step-num" x="132" y="600">7</text>
+  <path class="msg-ctrl" d="M 150 600 L 444 600" marker-end="url(#m-ctrl)"/>
+  <text class="label" x="166" y="592">wait_for_response / read (1 read retry)</text>
+  <path class="msg-ctrl-ret" d="M 450 622 L 156 622" marker-end="url(#m-ctrl)"/>
+  <text class="label" x="180" y="616">status: "response" + history</text>
+
+  <!-- Footer safety note -->
+  <rect class="note-accent" x="36" y="638" width="1108" height="28" rx="6"/>
+  <text class="note-text" x="590" y="656">Safety invariant: inbound controller events always carry human_approval = false. Timeouts on send/claim/reply never auto-replay blindly.</text>
+</svg>

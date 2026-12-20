@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "atlas": {
+      "command": "/path/to/atlas-bridge/.venv/bin/python",
+      "args": [
+        "-m",
+        "atlas_bridge.atlas_mcp"
+      ],
+      "env": {
+        "ATLAS_AGENT_ID": "atlas-client",
+        "ATLAS_AGENTS": "alpha,beta,gamma,delta",
+        "ATLAS_RUNTIME": "desktop-client",
+        "ATLAS_VAULT": "/path/to/private/reference-vault",
+        "ATLAS_SSH_TARGET": "bridge-svc@bridge-host.example.test",
+        "ATLAS_SSH_KEY": "/path/to/private/ssh/atlas-client-key"
+      }
+    }
+  }
+}

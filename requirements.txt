@@ -1,0 +1,4 @@
+# Optional MCP stdio server runtime dependencies.
+# Core protocol, queue, gateway, worker, CLI, adapter, and outbox modules
+# use the Python 3.11+ standard library only.
+mcp>=1.30.0,<2.0.0

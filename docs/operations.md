@@ -1,0 +1,59 @@
+# Operations Guide
+
+> No deployment scripts are executed automatically by this repository or its CI workflow. Perform every step below explicitly with appropriate authorization.
+
+## Deployment Overview
+
+### 1. Bridge Host (Linux + systemd)
+
+1. Create a dedicated non-root service account (`ATLAS_SERVER_USER`) and one isolated Unix account per worker agent ID.
+2. Install the package into a dedicated virtual environment (for example `/opt/atlas-bridge/.venv`).
+3. Create a private environment file (`chmod 600`) based on [config/atlas-bridge.env.example](../config/atlas-bridge.env.example) defining `ATLAS_AGENT_ID`, `ATLAS_AGENTS`, `ATLAS_QUEUE_DIR`, `ATLAS_SOCKET_NAME`, and `ATLAS_SERVER_USER`.
+4. Ensure `ATLAS_QUEUE_DIR` is local storage owned by the service account with mode `0700`.
+5. Adapt placeholder paths in [deploy/systemd/atlas-bridge.socket](../deploy/systemd/atlas-bridge.socket) and [deploy/systemd/atlas-bridge.service](../deploy/systemd/atlas-bridge.service) and install both as user units under the service account. The socket creator UID must match `ATLAS_SERVER_USER`. The service requires `~/.config/atlas-bridge/service.env` under that account. Changing `ATLAS_SOCKET_NAME` also requires editing `ListenStream`.
+   Install [atlas-worker](../deploy/bin/atlas-worker) as `/usr/local/bin/atlas-worker` with mode `0755`. Match its interpreter path to the virtual environment. Worker accounts need read and execute access to the wrapper and environment, with write access restricted to the installer.
+6. Configure forced SSH commands (`command="..."`, `no-port-forwarding`, `no-X11-forwarding`, `no-agent-forwarding`, `no-pty`):
+   - Controller keys execute `atlas-bridge-gateway` with the bridge environment file loaded.
+   - Worker agent keys execute `/usr/local/bin/atlas-worker` with `ATLAS_SERVER_USER`, `ATLAS_AGENTS`, and `ATLAS_SOCKET_NAME` supplied by a trusted launcher. The wrapper does not load the service environment file.
+7. Verify socket activation from each worker account using `atlas-worker health` and confirm the returned `endpoint` matches that account.
+
+### 2. Worker Runtime
+
+1. Install `atlas-bridge` (core stdlib only; `mcp` extra is not required on workers).
+2. Configure a dedicated SSH alias and strict `known_hosts` for the worker account. Set `ATLAS_WORKER_SSH_CONFIG` to an absolute path only when the watcher's home differs from the SSH config location.
+3. Follow [worker-adapter-guide.md](worker-adapter-guide.md) to verify `health`, `peek`, and idle gating before enabling any hook.
+
+### 3. Controller Device
+
+1. Install `atlas-bridge[mcp]` in a dedicated virtual environment.
+2. Enroll a device-specific SSH key (`ATLAS_SSH_KEY`). Never share keys across devices.
+3. Preview MCP configuration changes safely with dry-run mode:
+   ```bash
+   atlas-bridge-register --format json --config /path/to/mcp_config.json --runtime desktop
+   ```
+   Review the printed diff before adding `--apply`.
+
+## Upgrade Procedure
+
+1. Pause outbound controller automation and wait for active `claimed` tasks to settle (or expire past 120s).
+2. Back up the queue directory (`ATLAS_QUEUE_DIR`), adapter state directories, and configuration files to private storage outside the repository.
+3. Upgrade the package inside the virtual environment. In an isolated environment with the same version and the `mcp` extra installed, run `atlas-bridge-verify --mode local` before restarting the socket unit.
+4. Test `health` from the controller and each worker account before resuming traffic.
+
+## Rollback Procedure
+
+1. Disable the worker adapter hook branch first so higher-priority human channels remain unaffected.
+2. Stop only `atlas-bridge.socket` / `atlas-bridge.service` if rolling back the bridge host.
+3. Reinstall the previous version or restore the prior virtualenv and `.bak` configuration files.
+4. Do **not** delete queue JSON files or reset adapter state blindly—preserve pending/unconfirmed records for reconciliation.
+
+## Safe Recovery
+
+| Situation | Recovery Action |
+| --- | --- |
+| Controller `send` timed out | Call `read_conversation` with the returned/derived `conversation_id`, or retry with the exact same `request_id`. Never mint a new ID first. |
+| Worker crashed mid-task | Wait for the 120s lease to expire (or confirm the old worker exited). A subsequent `claim` issues a new lease token and invalidates the old one. |
+| Worker `reply` timed out | Retry with the exact same `conversation_id`, `task_id`, `summary`, and `body`. Local state enforces payload consistency until confirmed. |
+| Outbox delivery failed | Events stay in SQLite with exponential backoff (30s to 900s). Flush again from an independent timer once the receiver recovers. |
+| Corrupt queue JSON | Stop queue mutations for that agent, copy the corrupt file aside for inspection, and validate JSON before restoring. |
+| Stale `.lock` error in adapter | Confirm no other adapter process is running for that agent; advisory locks release automatically when the owning process exits. |

@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, test, and build (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package with dev and mcp extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,mcp]"
+
+      - name: Check formatting and lint
+        run: |
+          ruff format --check src tests
+          ruff check src tests
+
+      - name: Run test suite
+        run: pytest
+
+      - name: Check CLI entry points
+        run: |
+          atlas-bridge-client --help
+          atlas-bridge-adapter --help
+          atlas-bridge-register --help
+          atlas-bridge-verify --help
+
+      - name: Run isolated synthetic verification
+        run: atlas-bridge-verify --mode local
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Verify package metadata
+        run: python -c "import pathlib, tomllib; d = tomllib.loads(pathlib.Path('pyproject.toml').read_text()); v = pathlib.Path('VERSION').read_text().strip(); assert d['project']['version'] == v, f'{d[\"project\"][\"version\"]} != {v}'"
+
+  docs-and-diagrams:
+    name: Check docs, links, and SVG syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Markdown links, encoding, and SVG XML
+        run: |
+          python - <<'PY'
+          import pathlib, re, xml.etree.ElementTree as ET
+
+          root = pathlib.Path(".").resolve()
+          errors = []
+
+          for md in sorted(root.rglob("*.md")):
+              if ".git" in md.parts:
+                  continue
+              text = md.read_text(encoding="utf-8")
+              for match in re.finditer(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)", text):
+                  target = match.group(1).strip()
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = (md.parent / target).resolve()
+                  if not resolved.exists():
+                      errors.append(f"Broken link in {md.relative_to(root)}: {target}")
+
+          for svg in sorted((root / "docs" / "diagrams").glob("*.svg")):
+              try:
+                  ET.parse(svg)
+              except ET.ParseError as exc:
+                  errors.append(f"Invalid SVG XML in {svg.relative_to(root)}: {exc}")
+
+          if errors:
+              for err in errors:
+                  print(err)
+              raise SystemExit(1)
+          print("All Markdown links, UTF-8 encodings, and SVG files are valid.")
+          PY

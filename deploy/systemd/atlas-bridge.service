@@ -1,0 +1,15 @@
+[Unit]
+Description=Atlas Bridge mailbox for local worker accounts
+Requires=atlas-bridge.socket
+
+[Service]
+# Install atlas-bridge into a dedicated virtualenv and set a private EnvironmentFile.
+# Replace placeholder paths before enabling. Do not run as root.
+ExecStart=/opt/atlas-bridge/.venv/bin/python -I -B -m atlas_bridge.workers
+EnvironmentFile=%h/.config/atlas-bridge/service.env
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=yes
+PrivateTmp=yes
+UMask=0077
+MemoryMax=128M
+TasksMax=4

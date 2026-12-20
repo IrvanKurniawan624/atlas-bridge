@@ -1,0 +1,16 @@
+#!/opt/atlas-bridge/.venv/bin/python -I
+"""Safe template wrapper for invoking the local Atlas Bridge worker socket.
+
+The trusted launcher must set ATLAS_SERVER_USER to the socket owner and supply
+any custom ATLAS_AGENTS and ATLAS_SOCKET_NAME before starting this wrapper.
+"""
+import os
+import sys
+
+from atlas_bridge.worker_client import main
+
+if __name__ == "__main__":
+    if not os.environ.get("ATLAS_SERVER_USER"):
+        sys.stderr.write("ATLAS_SERVER_USER must be configured.\n")
+        sys.exit(2)
+    main()
