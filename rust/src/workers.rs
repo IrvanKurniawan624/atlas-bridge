@@ -3,7 +3,7 @@ use crate::{Protocol, Result, rpc};
 use nix::{
     poll::{PollFd, PollFlags, poll},
     sys::socket::{getsockopt, sockopt::PeerCredentials},
-    unistd::{User, getuid},
+    unistd::{User, alarm, getuid},
 };
 use serde_json::{Value, json};
 use std::{
@@ -100,7 +100,9 @@ pub fn serve(protocol: &Protocol<'_>) -> Result<()> {
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => continue,
             Err(_) => return Err("accept"),
         };
-        let _deadline = rpc::deadline(7);
+        // This service handles one connection at a time. A new watchdog
+        // thread per request can exhaust systemd TasksMax during bursts.
+        alarm::set(7);
         let result = (|| {
             let id = peer(&stream, 3)?;
             let agent = accounts.get(&id).ok_or("unknown worker")?;
@@ -112,6 +114,7 @@ pub fn serve(protocol: &Protocol<'_>) -> Result<()> {
             "{}",
             rpc::envelope(result, "Worker request rejected")
         );
+        alarm::cancel();
     }
 }
 

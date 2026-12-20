@@ -204,10 +204,34 @@ else:
                 env=self.env,
             ) as proc:
                 try:
-                    yield
+                    yield proc
                 finally:
                     proc.terminate()
                     proc.wait(timeout=5)
+
+    @unittest.skipUnless(linux, "Linux peer credentials")
+    def test_worker_deadline_uses_no_extra_tasks(self):
+        import pwd
+        import socket
+        import time
+
+        user = pwd.getpwuid(os.getuid()).pw_name
+        name = "atlas-test-" + uuid4().hex
+        self.env.update(ATLAS_AGENTS=user, ATLAS_SOCKET_NAME=name, ATLAS_SERVER_USER=user)
+        with self.server() as proc, socket.socket(socket.AF_UNIX) as conn:
+            conn.settimeout(4)
+            conn.connect("\0" + name)
+            conn.sendall(b'{"op":')
+            # Wait for accept while the worker is blocked on a partial frame.
+            root = Path(f"/proc/{proc.pid}")
+            end = time.monotonic() + 2
+            while len(list((root / "fd").iterdir())) < 5:
+                self.assertLess(time.monotonic(), end)
+                time.sleep(0.01)
+            time.sleep(0.05)
+            self.assertEqual(len(list((root / "task").iterdir())), 1)
+            conn.sendall(b'"health"}\n')
+            self.assertTrue(json.loads(conn.makefile("rb").readline())["ok"])
 
     @unittest.skipUnless(linux, "Linux peer credentials")
     def test_authenticated_workers(self):
