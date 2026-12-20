@@ -17,9 +17,12 @@ is complete only when its acceptance checks pass.
 1. **Protocol v1 (in progress).** Build, validate and receive events. Compare
    both implementations offline, including retries, invalid inputs, expiry,
    turn limits and conversation lineage. Resolve timestamp and parsing differences.
-2. **Durable queues.** Port storage, locking, leases, rate limits, cancellation
-   and crash recovery. Test concurrent claims, restarts and mixed-version
-   recovery against disposable copies of Python queues.
+2. **Durable queues (in progress).** The experimental Rust endpoint supports
+   all nine operations. Mixed Python and Rust tests passed on Windows and
+   Linux under WSL with disposable queues, including competing claims, lease
+   recovery and cancellation. Before switching, test process termination
+   during replacement, disk failures, capacity and long-running contention.
+   Keep the explicit test directory requirement until launcher integration.
 3. **Transport and clients.** Port CLI, restricted SSH, worker authentication
    and MCP. Preserve existing commands, permissions, tool schemas, diagnostics
    and the demo. Test Codex and Claude Code in isolated profiles.
