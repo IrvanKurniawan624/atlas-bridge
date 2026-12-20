@@ -8,6 +8,12 @@ The bridge handles delivery, leases and retries. You supply the worker runtime a
 
 ![Atlas Bridge Architecture](docs/diagrams/architecture.svg)
 
+## Choosing a worker
+
+A worker can be a local model, a hosted AI service or a script. Your application invokes the adapter, reads the claimed task from JSON and sends back a JSON reply. The adapter does not call a model or select a provider. A successful health check confirms transport only. Use a synthetic request to verify that your application can answer.
+
+The bridge records runtime labels and task contents in conversation history. See [what data is visible](docs/security.md#data-visibility) before connecting a provider or sharing examples.
+
 ## Key Properties
 
 - **Zero runtime dependencies for the core library** (Python 3.11+ standard library). The optional `mcp` extra installs the FastMCP stdio server.
@@ -79,8 +85,8 @@ Core variables:
 | --- | --- | --- |
 | `ATLAS_AGENT_ID` | `atlas-client` | Controller identity recorded in `source` / `target_agent`. |
 | `ATLAS_AGENTS` | `alpha,beta,gamma,delta` | Comma-separated unique worker agent IDs. |
-| `ATLAS_RUNTIME` | `cli` | Outbound runtime label on generated events. |
-| `ATLAS_QUEUE_DIR` | `./queue` | Per-agent queue root directory (mode `0700`). |
+| `ATLAS_RUNTIME` | `cli` (MCP), `worker` (adapter) | Label visible in conversation history. |
+| `ATLAS_QUEUE_DIR` | `queue/` inside the installed package | Per-agent queue root directory (mode `0700`). |
 | `ATLAS_SERVER_USER` | *(required)* | Expected Unix account for worker `SO_PEERCRED` checks. |
 | `ATLAS_SSH_TARGET` | *(required)* | Controller SSH target (`user@host` or alias). |
 | `ATLAS_SSH_KEY` | `~/.ssh/atlas-bridge/id_ed25519` | Controller SSH identity file path. |

@@ -27,6 +27,21 @@
    - Pre-commit/pre-push scans use `gitleaks`.
    - GitHub Actions runs with `permissions: contents: read`, no secrets, and no deployment jobs.
 
+## Data visibility
+
+| Data | Who can see it | Practical precaution |
+| --- | --- | --- |
+| Agent IDs, runtime labels, summaries and bodies | The controller, the assigned worker and anyone with access to the queue files | Use generic labels and keep credentials out of tasks. |
+| Local reference files | The MCP client receives the requested text through `atlas_context`. Its model or logging system may also receive that text. | Configure a dedicated directory containing only material approved for that client. |
+| Model inputs | The worker application controls what it sends to a local or hosted model. | Forward only the necessary task content. Keep lease tokens, credentials and unrelated history local. |
+| Completion reports | The configured publisher receives task metadata from the outbox. | Use non-sensitive category labels and review publisher retention settings. |
+
+## Sharing source and examples
+
+Before publishing, inspect Git author and tagger email addresses, tracked files, history, release archives and CI logs. Use synthetic conversations and fictional hostnames in examples. Keep runtime state, backups and local configuration outside the checkout.
+
+A clean secret scan cannot establish anonymity. File contents, common identifiers, author names and distinctive diagrams can connect projects even when they have separate Git histories. Review the license before redistributing code.
+
 ## Out of Scope / Residual Risks
 
 - Host compromise of the bridge service account exposes all per-agent queues stored under `ATLAS_QUEUE_DIR`.
