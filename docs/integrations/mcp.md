@@ -1,5 +1,7 @@
 # MCP controller
 
+For native Codex or Claude Code registration, start with [the guided installer](clients.md). This page covers manual setup and individual tools.
+
 Install [the MCP extra](../installation.md). Run `python examples/demo.py mcp` to start the installed server over stdio, check the ten tool names and list synthetic routes. This step does not enroll a key or contact a bridge.
 
 ## Connect a client

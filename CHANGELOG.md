@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- One-command installation, local diagnostics and native Codex and Claude Code MCP setup with a temporary echo queue.
 - MIT licensing, installation and routing guides, runnable examples and Linux socket integration coverage.
 - Provider-independent worker adapter with a configurable runtime label, private state directory and SSH settings.
 - Optional local context files with configurable paths and a 64 KiB limit per file.

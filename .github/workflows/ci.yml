@@ -39,14 +39,15 @@ jobs:
 
       - name: Check formatting and lint
         run: |
-          ruff format --check src tests examples
-          ruff check src tests examples
+          ruff format --check install.py src tests examples
+          ruff check install.py src tests examples
 
       - name: Run test suite
         run: pytest
 
       - name: Check CLI entry points
         run: |
+          atlas-bridge-connect doctor
           atlas-bridge-client --help
           atlas-bridge-adapter --help
           atlas-bridge-register --help

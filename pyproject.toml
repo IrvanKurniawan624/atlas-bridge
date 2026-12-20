@@ -35,6 +35,7 @@ dev = [
 ]
 
 [project.scripts]
+atlas-bridge-connect = "atlas_bridge.connect:main"
 atlas-bridge-client = "atlas_bridge.client:main"
 atlas-bridge-endpoint = "atlas_bridge.endpoint:main"
 atlas-bridge-gateway = "atlas_bridge.gateway:main"

@@ -6,10 +6,13 @@ Requires the optional `mcp` dependency (`pip install atlas-bridge[mcp]`).
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import os
 import subprocess
+import tempfile
+import threading
 import time
 from collections.abc import Callable
 from functools import wraps
@@ -20,7 +23,7 @@ from uuid import UUID, uuid4, uuid5
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from atlas_bridge import protocol
+from atlas_bridge import endpoint, protocol
 from atlas_bridge.config import (
     get_runtime,
     get_ssh_key,
@@ -60,6 +63,35 @@ MC = FastMCP(
 _READ_ONLY_REMOTE = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True)
 
 
+class EchoSession:
+    """A process-private queue. No live transport, model, or reference files."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.lock = threading.Lock()
+
+    def call(self, agent: str, query: dict[str, Any]) -> Any:
+        with self.lock:
+            result = endpoint.dispatch(self.root, agent, "atlas", query)
+            if query["op"] == "send" and not result["duplicate"]:
+                claim = endpoint.dispatch(self.root, agent, "worker", {"op": "claim"})
+                if claim is None:
+                    raise ValueError("Demo could not claim the request")
+                event = claim["history"][-1]
+                reply = protocol.make("echo", "Echo", event["body"], event)
+                response = endpoint.dispatch(
+                    self.root,
+                    agent,
+                    "worker",
+                    {"op": "reply", "event": reply, "lease": claim["lease"]},
+                )
+                result["status"] = response["status"]
+            return result
+
+
+_demo: EchoSession | None = None
+
+
 class BridgeUnavailable(ValueError):
     """Transient SSH failure. Never replay a mutating write automatically."""
 
@@ -81,6 +113,8 @@ def network_tool(**options: Any) -> Callable[[Callable[..., Any]], Callable[...,
 def call(agent: str, query: dict[str, Any]) -> Any:
     """Send one RPC operation over restricted SSH to the configured bridge host."""
     protocol.check(agent in protocol.AGENTS, "Invalid endpoint")
+    if _demo is not None:
+        return _demo.call(agent, query)
     key = get_ssh_key()
     target = get_ssh_target()
     protocol.check(key.is_file(), "Bridge key not provisioned on this device")
@@ -146,6 +180,8 @@ def atlas_context(
     topic: Literal["startup", "bridge", "monitoring", "network"] = "startup",
 ) -> dict[str, str]:
     """Read local reference notes from ATLAS_VAULT. Does not send network requests."""
+    if _demo is not None:
+        return {"demo": "Offline echo simulation. No SSH, models or reference files are connected."}
     root = get_vault_root().resolve()
     data: dict[str, str] = {}
     labels = ["start", "current"] if topic == "startup" else [topic]
@@ -170,7 +206,7 @@ def list_agents(probe: bool = False) -> dict[str, dict[str, Any]]:
         try:
             summary[agent] = {
                 "endpoint": call(agent, {"op": "health"}) if probe else "configured",
-                "worker_runtime": "unverified",
+                "worker_runtime": "demo-echo" if _demo is not None else "unverified",
             }
         except ValueError as exc:
             summary[agent] = {"error": str(exc)}
@@ -329,7 +365,22 @@ def cancel_task(agent: Agent, conversation_id: str, task_id: str) -> dict[str, A
 
 def main() -> None:
     """Run the MCP server over stdio."""
-    MC.run(transport="stdio")
+    global _demo
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--demo",
+        action="store_true",
+        help="Use a temporary echo worker with no SSH or vault access",
+    )
+    if not parser.parse_args().demo:
+        MC.run(transport="stdio")
+        return
+    with tempfile.TemporaryDirectory(prefix="atlas-echo-") as folder:
+        _demo = EchoSession(Path(folder))
+        try:
+            MC.run(transport="stdio")
+        finally:
+            _demo = None
 
 
 if __name__ == "__main__":

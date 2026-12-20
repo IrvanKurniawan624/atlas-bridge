@@ -12,6 +12,18 @@ A laptop can hand a prompt to a workstation with a GPU. Two separate workers can
 
 > **Already using an AI agent?** Try telling it, “Read the README and run the offline demo.” If it asks you to paste the README, congratulations. You’re the bridge.
 
+### Connect Codex or Claude Code
+
+From a trusted checkout with Python 3.11+, run the installer to create a dedicated environment and test a local echo worker. No SSH key or model is needed.
+
+```bash
+python install.py
+```
+
+To preview a client registration, run `python install.py codex`, `python install.py claude` or `python install.py both`. Add `--apply` to register `atlas-demo`. Codex uses its user profile. Claude Code uses the current project for your user only. See [client setup, a test prompt and removal](docs/integrations/clients.md).
+
+### Try the core without an assistant
+
 From the repository root, use Python 3.11 or later. Installation downloads build tools as needed. The demo itself uses a temporary directory and needs no SSH keys, model, or server.
 
 ```bash
@@ -59,7 +71,7 @@ Your application owns model access, human priority checks and permission to act.
 | I want to… | Start here |
 | --- | --- |
 | Run a first task | [Getting started](docs/getting-started.md) · [Installation](docs/installation.md) |
-| Connect an assistant | [MCP](docs/integrations/mcp.md) · [Local models](docs/integrations/local-llm.md) |
+| Connect an assistant | [Codex and Claude Code](docs/integrations/clients.md) · [MCP](docs/integrations/mcp.md) · [Local models](docs/integrations/local-llm.md) |
 | Write a worker | [Custom workers](docs/integrations/custom-workers.md) · [Adapter commands](docs/worker-adapter-guide.md) |
 | Deploy the bridge | [Single host](docs/deployment/single-host.md) · [Multiple hosts](docs/deployment/multi-host.md) · [Settings](docs/configuration.md) |
 | Understand delivery | [Architecture](docs/architecture.md) · [Protocol](docs/protocol.md) |

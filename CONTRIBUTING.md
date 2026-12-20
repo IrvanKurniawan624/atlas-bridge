@@ -8,8 +8,8 @@ From an activated Python 3.11+ virtual environment at the project root, run:
 
 ```bash
 python -m pip install -e ".[dev,mcp]"
-python -m ruff format --check src tests examples
-python -m ruff check src tests examples
+python -m ruff format --check install.py src tests examples
+python -m ruff check install.py src tests examples
 python -m pytest
 python examples/demo.py echo
 atlas-bridge-verify --mode local

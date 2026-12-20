@@ -2,6 +2,10 @@
 
 Start in the directory containing `pyproject.toml`. Use Python 3.11 or newer. The core package has no runtime dependencies. The installer may download build tools and optional extras.
 
+## Automatic setup with MCP
+
+Run `python install.py` for a dedicated environment, dependency check and offline request/reply test. Follow [client setup](integrations/clients.md) for Codex and Claude Code. For manual control or a core-only install, use the commands below.
+
 ## Linux or macOS
 
 ```bash

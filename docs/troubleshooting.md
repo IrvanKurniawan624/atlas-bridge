@@ -2,6 +2,9 @@
 
 | Symptom | First check |
 | --- | --- |
+| CLI missing from PATH | Check `codex --version` or `claude --version`. Windows registration requires the native executable. |
+| Server already exists | Inspect the entry before changing anything. Choose another `--name` for a separate profile. |
+| Demo history disappeared | The demo queue lasts for one server process. Use an enrolled bridge for persistent queues. |
 | Python cannot import the package | Run `python -m pip show atlas-bridge` using the same interpreter as the example. Install from the checkout root. |
 | Missing MCP module | Install `python -m pip install ".[mcp]"` in the environment used by the server command. |
 | CLI reports rejection but MCP works | Check the [routing table](deployment/multi-host.md). The CLI needs a fixed agent endpoint. |

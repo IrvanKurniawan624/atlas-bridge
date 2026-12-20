@@ -2,6 +2,8 @@
 
 ## Available in the development checkout
 
+- [Native MCP registration](docs/integrations/clients.md) for Codex and Claude Code, an offline echo session and a local diagnostic command.
+
 - MCP and per-agent CLI controller routes, persistent queues and lease recovery.
 - Linux worker authentication, optional completion reports and six [examples](examples/README.md).
 
