@@ -1,0 +1,20 @@
+# Roadmap
+
+## Available in the development checkout
+
+- MCP and per-agent CLI controller routes, persistent queues and lease recovery.
+- Linux worker authentication, optional completion reports and six [examples](examples/README.md).
+
+## Before the first public release
+
+- Run the CI matrix from a clean checkout and review the generated wheel and source archive.
+- Rehearse both SSH routes and multi-user recovery on a disposable Linux host.
+- Verify the public security contact and review repository metadata and release assets for personal data.
+
+## Future work
+
+- Exercise hosted and local provider integrations against opt-in test servers.
+- Add a compatibility matrix for tested controller clients and worker runtimes.
+- Explore queue diagnostics that report counts and age without exposing task contents.
+
+These are planning goals. Only shipped behavior belongs in the [changelog](CHANGELOG.md).

@@ -15,7 +15,7 @@ Editable diagram source: [diagrams/architecture.mmd](diagrams/architecture.mmd).
 | `atlas_bridge.endpoint` | Bridge host | Advisory file locking, atomic JSON persistence, rate/queue limits, leases, and 30-day terminal pruning. |
 | `atlas_bridge.gateway` | Bridge host | Forced SSH entry point for controller clients; rejects `SSH_ORIGINAL_COMMAND` and oversized stdin. |
 | `atlas_bridge.workers` | Bridge host | Linux systemd socket-activated server mapping caller `SO_PEERCRED` UID to a configured agent. |
-| `atlas_bridge.worker_client` | Worker host | Local `AF_UNIX` client verifying server `SO_PEERCRED` UID against `ATLAS_SERVER_USER`. |
+| `atlas_bridge.worker_client` | Bridge host | Local `AF_UNIX` client verifying server `SO_PEERCRED` UID against `ATLAS_SERVER_USER`. |
 | `atlas_bridge.client` | Controller | CLI for `prepare`, `send`, `read`, `list`, and `wait` over restricted SSH aliases. |
 | `atlas_bridge.atlas_mcp` | Controller | FastMCP stdio server exposing 10 tools with non-blocking threaded SSH calls. |
 | `atlas_bridge.worker_adapter` | Worker | Idle-gated, throttled SSH worker adapter with bounded transient retries and durable reply state. |
@@ -29,10 +29,10 @@ Editable diagram source: [diagrams/architecture.mmd](diagrams/architecture.mmd).
 
 Editable diagram source: [diagrams/message-flow.mmd](diagrams/message-flow.mmd).
 
-1. **Enqueue (`send`):** The controller generates a UUIDv4 `request_id`, derives deterministic `conversation_id` and `event_id` values via `uuid5`, and submits turn 1. Queue acceptance returns `pending` only; it does not mean a worker has read the message.
+1. **Enqueue (`send`):** The MCP controller generates a UUIDv4 `request_id`, derives deterministic `conversation_id` and `event_id` values via `uuid5`, and submits turn 1. The CLI instead prepares an event file and sends it through a [fixed agent endpoint](deployment/multi-host.md). Queue acceptance returns `pending` only; it does not mean a worker has read the message.
 2. **Idle-gated peek (`peek`):** The worker adapter runs only after its host confirms higher-priority human channels and the worker are idle. A local `tick` file enforces the minimum interval per agent.
 3. **Claim (`claim`):** After re-checking priority and verifying worker identity via `health`, the adapter claims the oldest pending conversation. `endpoint.py` assigns a 192-bit random lease token with a 120-second TTL.
-4. **Lease renewal (`renew`):** For tasks approaching the lease deadline, the worker renews every ~45 seconds. Expired leases return the conversation to `pending` so another claim can recover it.
+4. **Lease renewal (`renew`):** For tasks approaching the lease deadline, the watcher should renew every ~45 seconds. Expired leases return the conversation to `pending` so another claim can recover it.
 5. **Reply (`reply`):** The adapter writes the constructed reply JSON to local state before invoking SSH. On success, `endpoint.py` validates the lease, appends turn 2, clears the lease, and the adapter deletes its local state file.
 6. **Retrieval (`read` / `wait_for_response`):** Controllers poll safely with bounded waits (up to 45 seconds in MCP, 300 seconds in CLI). The MCP server executes blocking SSH calls on worker threads so one stalled agent does not block others.
 7. **Handover & cancellation:** After a `response` turn, controllers may submit a follow-up `handover` event (new `task_id`, same `conversation_id` and `expires_at`). Only `pending`, unclaimed tasks can be cancelled remotely.

@@ -1,9 +1,9 @@
 %%{init: {'theme': 'dark', 'themeVariables': {'background': '#0d1117', 'primaryColor': '#161b22', 'primaryBorderColor': '#58a6ff', 'primaryTextColor': '#e6edf3', 'lineColor': '#8b949e', 'signalColor': '#58a6ff', 'signalTextColor': '#e6edf3', 'actorBkg': '#161b22', 'actorBorder': '#58a6ff', 'actorTextColor': '#e6edf3', 'noteBkgColor': '#1f2937', 'noteTextColor': '#e6edf3', 'noteBorderColor': '#d29922'}}}%%
 sequenceDiagram
     autonumber
-    participant C as Controller (MCP / CLI)
+    participant C as Controller (MCP)
     participant Q as Bridge Queue (endpoint.py)
-    participant A as Worker Adapter (worker_adapter.py)
+    participant A as Worker application + adapter
     participant O as Outbox (agent_outbox.py)
 
     C->>C: new_request_id() (UUIDv4)
@@ -15,7 +15,7 @@ sequenceDiagram
     A->>Q: peek (1 bounded retry on transient SSH drop)
     Q-->>A: true
 
-    A->>Q: health + claim (no auto retry)
+    A->>Q: health, then one claim attempt
     Q-->>A: lease token (120s TTL) + history
     A->>A: save lease locally (human_approval=false)
 
@@ -30,9 +30,11 @@ sequenceDiagram
     Q-->>A: status=response (duplicate=false)
     A->>A: unlink local lease file
 
+    opt Application reports completion
     A-->>O: add(source=atlas, run_id=tid, status=completed)
     O->>O: flush() with 120s SQLite lease & backoff
 
+    end
     C->>Q: wait_for_response / read
     Q-->>C: status=response + history
     Note over C,Q: Exact retry with same RID reconciles safely without duplicating

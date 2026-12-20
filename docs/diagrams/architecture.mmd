@@ -1,32 +1,15 @@
-%%{init: {'theme': 'dark', 'themeVariables': {'background': '#0d1117', 'primaryColor': '#161b22', 'primaryBorderColor': '#58a6ff', 'primaryTextColor': '#e6edf3', 'lineColor': '#8b949e', 'fontFamily': 'Inter, system-ui, sans-serif'}}}%%
+%%{init: {"theme": "dark"}}%%
 flowchart LR
-    subgraph Controller["Controller Device (untrusted network edge)"]
-        MCP["atlas_mcp.py (stdio MCP, 10 tools)"]
-        CLI["client.py (SSH CLI)"]
-        VAULT["Local Reference Vault (read-only, 64 KiB cap)"]
-        MCP --> VAULT
+    subgraph Controllers
+        MCP["MCP server · agent + request"]
+        CLI["CLI alias · request only"]
     end
-
-    subgraph Bridge["Bridge Host (restricted service account)"]
-        GW["gateway.py (forced SSH command)"]
-        EP["endpoint.py (lock, validate, limits, fsync)"]
-        Q[("Per-Agent Queue\n<queue>/<agent>/<cid>.json")]
-        SOCK["atlas-bridge.socket\n(@atlas-bridge-v1)"]
-        WSRV["workers.py (SO_PEERCRED -> agent)"]
-        GW --> EP
-        EP --> Q
-        SOCK --> WSRV
-        WSRV --> EP
+    subgraph Linux["Bridge host · Linux"]
+        GW["Gateway"] --> EP["Agent endpoint"]
+        EP --> Q[("Agent queue · history and lease")]
+        WC["Worker client"] -->|AF_UNIX| S["Socket server · map UID"]
+        S -->|Authenticated worker request| EP
     end
-
-    subgraph Worker["Worker Runtime (isolated account per agent)"]
-        WC["worker_client.py / atlas-worker\n(checks server UID)"]
-        AD["worker_adapter.py\n(idle gate, throttle, lease state)"]
-        OB[("agent_outbox.py\nSQLite completion queue")]
-        AD -. "terminal event" .-> OB
-    end
-
-    MCP -- "SSH (BatchMode, IdentitiesOnly,\nStrictHostKeyChecking)" --> GW
-    CLI -- "SSH alias (forced command)" --> GW
-    AD -- "SSH (forced worker command)" --> WC
-    WC -- "AF_UNIX abstract socket\n(SO_PEERCRED)" --> SOCK
+    MCP -->|SSH| GW
+    CLI -->|SSH · fixed agent| EP
+    AD["Worker adapter"] -->|SSH| WC

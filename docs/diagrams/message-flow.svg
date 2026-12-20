@@ -49,14 +49,14 @@
   <!-- Actors (centers: 150, 450, 750, 1030) -->
   <rect class="actor actor-ctrl" x="50" y="88" width="200" height="54" rx="8"/>
   <text class="actor-title" x="150" y="112">Controller</text>
-  <text class="actor-sub" x="150" y="129">atlas_mcp / client</text>
+  <text class="actor-sub" x="150" y="129">atlas_mcp</text>
 
   <rect class="actor actor-bridge" x="350" y="88" width="200" height="54" rx="8"/>
   <text class="actor-title" x="450" y="112">Bridge Queue</text>
   <text class="actor-sub" x="450" y="129">gateway + endpoint</text>
 
   <rect class="actor actor-worker" x="650" y="88" width="200" height="54" rx="8"/>
-  <text class="actor-title" x="750" y="112">Worker Adapter</text>
+  <text class="actor-title" x="750" y="112">Worker application</text>
   <text class="actor-sub" x="750" y="129">worker_adapter</text>
 
   <rect class="actor actor-outbox" x="930" y="88" width="200" height="54" rx="8"/>
@@ -96,7 +96,7 @@
   <circle class="step-bg" cx="768" cy="360" r="10"/>
   <text class="step-num" x="768" y="364">3</text>
   <path class="msg-worker" d="M 750 364 L 456 364" marker-end="url(#m-worker)"/>
-  <text class="label" x="476" y="356">health + claim (never auto-retried)</text>
+  <text class="label" x="476" y="356">health, then one claim attempt</text>
   <path class="msg-worker-ret" d="M 450 392 L 744 392" marker-end="url(#m-worker)"/>
   <text class="label" x="472" y="385">lease (120s TTL) + history</text>
 
@@ -124,14 +124,14 @@
   <circle class="step-bg" cx="1048" cy="552" r="10"/>
   <text class="step-num" x="1048" y="556">6</text>
   <path class="msg-outbox" d="M 750 556 L 1024 556" marker-end="url(#m-outbox)"/>
-  <text class="label" x="782" y="548">add(atlas, tid, status)</text>
+  <text class="label" x="782" y="548">optional report</text>
   <text class="label-muted" x="782" y="572">flush() with backoff · decoupled</text>
 
   <!-- Step 9: Controller reads response -->
   <circle class="step-bg" cx="132" cy="596" r="10"/>
   <text class="step-num" x="132" y="600">7</text>
   <path class="msg-ctrl" d="M 150 600 L 444 600" marker-end="url(#m-ctrl)"/>
-  <text class="label" x="166" y="592">wait_for_response / read (1 read retry)</text>
+  <text class="label" x="166" y="592">wait for reply or read history</text>
   <path class="msg-ctrl-ret" d="M 450 622 L 156 622" marker-end="url(#m-ctrl)"/>
   <text class="label" x="180" y="616">status: "response" + history</text>
 

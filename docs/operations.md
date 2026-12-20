@@ -13,7 +13,8 @@
 5. Adapt placeholder paths in [deploy/systemd/atlas-bridge.socket](../deploy/systemd/atlas-bridge.socket) and [deploy/systemd/atlas-bridge.service](../deploy/systemd/atlas-bridge.service) and install both as user units under the service account. The socket creator UID must match `ATLAS_SERVER_USER`. The service requires `~/.config/atlas-bridge/service.env` under that account. Changing `ATLAS_SOCKET_NAME` also requires editing `ListenStream`.
    Install [atlas-worker](../deploy/bin/atlas-worker) as `/usr/local/bin/atlas-worker` with mode `0755`. Match its interpreter path to the virtual environment. Worker accounts need read and execute access to the wrapper and environment, with write access restricted to the installer.
 6. Configure forced SSH commands (`command="..."`, `no-port-forwarding`, `no-X11-forwarding`, `no-agent-forwarding`, `no-pty`):
-   - Controller keys execute `atlas-bridge-gateway` with the bridge environment file loaded.
+   - MCP controller keys execute `atlas-bridge-gateway` with the bridge environment file loaded.
+   - CLI keys use a separate forced endpoint for each agent, for example `atlas-bridge-endpoint alpha atlas`. See [routing examples](deployment/multi-host.md).
    - Worker agent keys execute `/usr/local/bin/atlas-worker` with `ATLAS_SERVER_USER`, `ATLAS_AGENTS`, and `ATLAS_SOCKET_NAME` supplied by a trusted launcher. The wrapper does not load the service environment file.
 7. Verify socket activation from each worker account using `atlas-worker health` and confirm the returned `endpoint` matches that account.
 
@@ -31,7 +32,9 @@
    ```bash
    atlas-bridge-register --format json --config /path/to/mcp_config.json --runtime desktop
    ```
-   Review the printed diff before adding `--apply`.
+   Review the proposed server entry before adding `--apply`.
+
+See the [upgrade rehearsal](deployment/upgrade-and-rollback.md) before making changes.
 
 ## Upgrade Procedure
 
