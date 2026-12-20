@@ -1,8 +1,9 @@
 # Rust bridge prototype
 
 This unpublished crate implements protocol v1, the queue, both SSH routes,
-a controller CLI and Linux worker sockets. Python remains the installed
-implementation. The Rust MCP server and worker adapter are still pending.
+a controller CLI, Linux worker sockets, the worker adapter and a stdio MCP
+server. Python remains the installed implementation. Rust builds separate
+native executables for now. The Linux socket commands require Linux.
 
 ## Try the queue locally
 
@@ -61,6 +62,35 @@ The worker listener and client must agree on `ATLAS_SOCKET_NAME` (default
 and trusted launcher environment. Both SSH routes require existing trusted
 host keys. No installer or service files are switched to these binaries.
 
+## MCP and worker adapter
+
+Run `cargo run --locked --bin atlas-bridge-mcp -- --demo` for a private echo
+server. An MCP client sends JSON lines on stdin and reads stdout. A demo
+process owns its temporary queue and never uses SSH, models or vault files.
+
+Without `--demo`, the ten tools use the controller gateway for remote calls.
+Only `atlas_context` reads reference notes, under `ATLAS_VAULT`. Tool schemas
+come from [tools.json](src/tools.json) with the configured agents inserted
+at startup. The server runs up to 16 concurrent tool calls. Keep the same
+request ID for retries. A lost send acknowledgement triggers a read to check
+delivery. Cancelling a client call cannot undo a queued write.
+
+The worker-side `atlas-bridge-adapter` accepts `health`, `peek`, `claim`,
+`renew` and `reply` with `--host` and `--agent`. Use a trusted SSH alias.
+The remote executable defaults to `/usr/local/bin/atlas-worker`. Configure
+`ATLAS_WORKER_COMMAND` for a different path. Optional `ATLAS_WORKER_SSH_CONFIG`
+must reference an absolute configuration file.
+
+- Before passing `--idle` for peek or claim, check human channels and worker
+  availability. A claim never grants human approval.
+- Keep `ATLAS_WORKER_STATE_DIR` private. It contains lease tokens and pending
+  replies. Exit code 2 indicates local lock contention.
+- Renew and reply require `--conversation` and `--task`. Reply takes one JSON
+  line containing only `summary` and `body`. Use `--failed` for terminal errors.
+  Retry with the same text and failure flag.
+- Health, peek and renew may retry once on a transient transport failure.
+  Claim and reply require deliberate retries. Unconfirmed replies stay on disk.
+
 ## Verification
 
 From this directory, with stable Rust and Python 3.11+ on PATH, run
@@ -72,6 +102,8 @@ cargo clippy --locked --all-targets -- -D warnings
 ```
 
 Set `PYTHON` to the interpreter executable if it isn't named `python`.
+Install the Python MCP extra for the SDK schema comparison. Linux tests use
+a temporary SSH stand-in for a complete MCP-to-adapter exchange.
 The integration test uses the sibling Python source and synthetic events only.
 It checks a Rust conversation in Python and compares Python's acceptance,
 retry and rejection decisions with Rust. Errors are compared by outcome,

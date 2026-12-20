@@ -94,3 +94,17 @@ pub fn deadline(seconds: u64) -> mpsc::Sender<()> {
     });
     tx
 }
+
+pub fn now() -> chrono::DateTime<chrono::Utc> {
+    let time = chrono::DateTime::<chrono::Utc>::from(std::time::SystemTime::now());
+    chrono::DateTime::from_timestamp(time.timestamp(), 0).unwrap_or(time)
+}
+
+pub fn expand(path: &str) -> Result<PathBuf> {
+    if path == "~" || path.starts_with("~/") || cfg!(windows) && path.starts_with("~\\") {
+        return Ok(env::home_dir()
+            .ok_or("home unavailable")?
+            .join(path.get(2..).unwrap_or_default()));
+    }
+    Ok(PathBuf::from(path))
+}

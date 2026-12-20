@@ -26,19 +26,21 @@ is complete only when its acceptance checks pass.
 3. **Transport and clients (in progress).** The Rust CLI, forced gateway and
    Linux worker sockets passed offline tests with a stand-in for OpenSSH,
    real Unix peer credentials and simulated socket activation. Rehearse
-   sshd authentication and systemd activation on a disposable host. Next,
-   port the worker adapter and MCP tools, diagnostics and demo. Verify tool
-   schemas and test Codex and Claude Code with isolated profiles.
-4. **Native distribution.** Test Windows and Linux binaries, clean installs,
-   upgrades and rollback. Compare peak memory, idle CPU, latency and sustained
+   sshd authentication and systemd activation on a disposable host. The Rust
+   adapter, ten MCP tools and echo demo are implemented. The Python SDK
+   verified tool schemas. Test native registration and diagnostics with
+   isolated Codex and Claude Code profiles before changing defaults.
+4. **Native distribution.** Aim for one executable per platform with CLI
+   subcommands. Keep headless use independent of the UI. Test Windows and Linux
+   binaries, clean installs, upgrades and rollback. Compare peak memory, idle CPU, latency and sustained
    load against Python. Keep the Python fallback until parity is demonstrated.
 5. **Local peers.** Add Antigravity registration and separate inboxes for Codex,
    Claude Code and Antigravity. Prove two-way messaging without SSH. Evaluate
    SQLite for receipts and recovery. Bound storage and automated turns. Treat
    peer requests as untrusted. Enable wake-up only for verified client APIs.
-6. **Coordination.** Add file reservations, task checkpoints, handovers and a
-   read-only activity view. Test interruption, quota exhaustion and human stop
-   requests. Distinguish queued, acknowledged and completed work.
+6. **Coordination.** Add file reservations, task checkpoints, handovers and an
+   optional read-only desktop dashboard without a hosted website. Test interruption,
+   quota exhaustion and human stop requests. Distinguish queued, acknowledged and completed work.
 
 Deployment and publication are separate decisions. Rehearse migration and
 rollback on isolated fixtures before switching any existing installation.
