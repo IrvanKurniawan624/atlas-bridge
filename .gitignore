@@ -60,3 +60,7 @@ config/*.local
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Rust development
+/rust/target/
+!/rust/Cargo.lock

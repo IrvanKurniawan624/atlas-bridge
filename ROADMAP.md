@@ -7,6 +7,37 @@
 - MCP and per-agent CLI controller routes, persistent queues and lease recovery.
 - Linux worker authentication, optional completion reports and six [examples](examples/README.md).
 
+## Rust migration
+
+The Python implementation remains the reference and the default installation.
+Develop Rust alongside it in [rust/](rust/README.md) in this repository.
+Keep the current wire protocol stable while replacing components. A milestone
+is complete only when its acceptance checks pass.
+
+1. **Protocol v1 (in progress).** Build, validate and receive events. Compare
+   both implementations offline, including retries, invalid inputs, expiry,
+   turn limits and conversation lineage. Resolve timestamp and parsing differences.
+2. **Durable queues.** Port storage, locking, leases, rate limits, cancellation
+   and crash recovery. Test concurrent claims, restarts and mixed-version
+   recovery against disposable copies of Python queues.
+3. **Transport and clients.** Port CLI, restricted SSH, worker authentication
+   and MCP. Preserve existing commands, permissions, tool schemas, diagnostics
+   and the demo. Test Codex and Claude Code in isolated profiles.
+4. **Native distribution.** Test Windows and Linux binaries, clean installs,
+   upgrades and rollback. Compare peak memory, idle CPU, latency and sustained
+   load against Python. Keep the Python fallback until parity is demonstrated.
+5. **Local peers.** Add Antigravity registration and separate inboxes for Codex,
+   Claude Code and Antigravity. Prove two-way messaging without SSH. Evaluate
+   SQLite for receipts and recovery. Bound storage and automated turns. Treat
+   peer requests as untrusted. Enable wake-up only for verified client APIs.
+6. **Coordination.** Add file reservations, task checkpoints, handovers and a
+   read-only activity view. Test interruption, quota exhaustion and human stop
+   requests. Distinguish queued, acknowledged and completed work.
+
+Deployment and publication are separate decisions. Rehearse migration and
+rollback on isolated fixtures before switching any existing installation.
+
+
 ## Before the first public release
 
 - Run the CI matrix from a clean checkout and review the generated wheel and source archive.
