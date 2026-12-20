@@ -23,9 +23,12 @@ is complete only when its acceptance checks pass.
    recovery and cancellation. Before switching, test process termination
    during replacement, disk failures, capacity and long-running contention.
    Keep the explicit test directory requirement until launcher integration.
-3. **Transport and clients.** Port CLI, restricted SSH, worker authentication
-   and MCP. Preserve existing commands, permissions, tool schemas, diagnostics
-   and the demo. Test Codex and Claude Code in isolated profiles.
+3. **Transport and clients (in progress).** The Rust CLI, forced gateway and
+   Linux worker sockets passed offline tests with a stand-in for OpenSSH,
+   real Unix peer credentials and simulated socket activation. Rehearse
+   sshd authentication and systemd activation on a disposable host. Next,
+   port the worker adapter and MCP tools, diagnostics and demo. Verify tool
+   schemas and test Codex and Claude Code with isolated profiles.
 4. **Native distribution.** Test Windows and Linux binaries, clean installs,
    upgrades and rollback. Compare peak memory, idle CPU, latency and sustained
    load against Python. Keep the Python fallback until parity is demonstrated.

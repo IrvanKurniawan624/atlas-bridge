@@ -259,3 +259,7 @@ impl Protocol<'_> {
 }
 
 pub mod queue;
+pub mod rpc;
+pub mod ssh;
+#[cfg(target_os = "linux")]
+pub mod workers;
