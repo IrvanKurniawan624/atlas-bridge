@@ -117,8 +117,35 @@ Transport tests use a disposable event file and invoke the gateway directly.
 Linux tests replace SSH on the test process's PATH with a local stand-in
 and pass a real abstract Unix socket to Rust and Python workers. These tests
 require a Unix username accepted as an agent ID and a second account such as
-`nobody` for negative checks. Real sshd authentication, host-key handling and
-systemd service activation still need isolated deployment tests.
+`nobody` for negative checks. The Linux deadline test reads the worker's task count
+through /proc. If using a PID namespace, mount its own procfs.
+
+### Optional systemd soak
+
+On a Linux account with a running user manager, run these commands from
+the Rust directory. Use the default Cargo target directory or substitute
+the absolute path to the worker binary.
+
+```sh
+cargo build --locked --release --bin atlas-bridge-workers
+python3 -I -B tests/systemd_soak.py target/release/atlas-bridge-workers --seconds 600
+```
+
+This starts a transient user socket with a random name and a private queue.
+The current Unix account acts as the synthetic worker. The test sends 2,000
+health requests from eight threads under a four-task and 128 MiB service
+limit. It then polls at up to 20 requests per second and periodically
+exchanges synthetic messages with the Python controller. It reports worker
+CPU time, sampled RSS in KiB, cgroup peak memory when available, and local
+peek latency. The latency includes client and socket overhead. After the
+timed run, allow another 48 seconds for idle shutdown and reactivation.
+The test stops both temporary units on exit. It never connects to SSH.
+
+For a deployment rehearsal, verify strict host-key checking and forced
+command rejection separately. Compare histories in a private queue copy,
+then test switching both ways with an active lease. Preserve the existing
+socket and queue during rollback. Restoring an outdated queue could discard
+work received since the switch.
 
 ## Open compatibility checks
 

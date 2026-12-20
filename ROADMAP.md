@@ -20,13 +20,17 @@ is complete only when its acceptance checks pass.
 2. **Durable queues (in progress).** The experimental Rust endpoint supports
    all nine operations. Mixed Python and Rust tests passed on Windows and
    Linux under WSL with disposable queues, including competing claims, lease
-   recovery and cancellation. Before switching, test process termination
-   during replacement, disk failures, capacity and long-running contention.
+   recovery and cancellation. Isolated Linux checks also covered a full
+   tmpfs, process termination during writes, the 1,000-record limit and
+   concurrent duplicates. Power-loss recovery still needs filesystem testing.
    Keep the explicit test directory requirement until launcher integration.
 3. **Transport and clients (in progress).** The Rust CLI, forced gateway and
    Linux worker sockets passed offline tests with a stand-in for OpenSSH,
-   real Unix peer credentials and simulated socket activation. Rehearse
-   sshd authentication and systemd activation on a disposable host. The Rust
+   real Unix peer credentials and simulated socket activation. A separate
+   Linux rehearsal verified strict SSH health and rejection paths, real
+   user-systemd activation, idle restart and lease continuity on rollback.
+   The [opt-in load test](rust/README.md#optional-systemd-soak) reproduces
+   the worker burst and checks for restarts under a four-task limit. The Rust
    adapter, ten MCP tools and echo demo are implemented. The Python SDK
    verified tool schemas. Test native registration and diagnostics with
    isolated Codex and Claude Code profiles before changing defaults.
