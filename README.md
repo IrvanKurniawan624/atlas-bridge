@@ -1,6 +1,7 @@
 # ![Atlas Bridge](docs/atlas-bridge-banner-v2.png)
 
 [![CI](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml)
+[![Latest beta](https://img.shields.io/badge/beta-v0.2.0--beta.2-d97706)](https://github.com/IrvanKurniawan624/atlas-bridge/releases/tag/v0.2.0-beta.2)
 [![Rust](https://img.shields.io/badge/Rust-2024-934a28)](docs/installation.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-168568)](LICENSE)
 
@@ -22,6 +23,16 @@ A successful send means the task is queued. The recipient still needs to check i
 
 > **Already using an AI agent?** Try telling it, “Read the README and run the offline demo.” If it asks you to paste the README, congratulations. You’re the bridge.
 
+### Download the latest beta
+
+[**v0.2.0-beta.2 release notes**](https://github.com/IrvanKurniawan624/atlas-bridge/releases/tag/v0.2.0-beta.2) &nbsp; | &nbsp; [Windows x64 (ZIP)](https://github.com/IrvanKurniawan624/atlas-bridge/releases/download/v0.2.0-beta.2/atlas-bridge-windows-x64.zip) &nbsp; | &nbsp; [Linux x64 (tar.gz)](https://github.com/IrvanKurniawan624/atlas-bridge/releases/download/v0.2.0-beta.2/atlas-bridge-linux-x64.tar.gz) &nbsp; | &nbsp; [SHA256SUMS](https://github.com/IrvanKurniawan624/atlas-bridge/releases/download/v0.2.0-beta.2/SHA256SUMS)
+
+Compare the archive's SHA-256 hash with its entry in `SHA256SUMS` before extracting it. Use `Get-FileHash <archive>` in PowerShell or `sha256sum <archive>` on Linux.
+
+From the extracted directory, run `./atlas-bridge --version` and `./atlas-bridge connect doctor`. On Windows use `.\atlas-bridge.exe` in place of `./atlas-bridge`. No Rust or Python installation is needed for the demo. If you used the earlier separate executables, read the [migration guide](docs/installation.md#migrating-from-separate-rust-executables) first.
+
+### Build from source
+
 From a trusted checkout with stable Rust and a C toolchain, run these commands at the repository root. The first build downloads dependencies. The checks run locally without SSH, API keys or Python.
 
 ```sh
@@ -33,12 +44,6 @@ atlas-bridge verify --mode local
 Look for `10 tools verified. Local echo passed.` and a successful lifecycle check for each configured worker. For setup without installing on PATH, see [installation](docs/installation.md).
 
 Preview controller registration with `atlas-bridge connect codex`, `atlas-bridge connect claude` or `atlas-bridge connect agy`. Add `--apply` only after checking the preview. For direct assistant-to-assistant messaging, follow the [two-peer walkthrough](docs/peers.md).
-
-### Download the beta
-
-Choose the Windows x64 ZIP or Linux x64 tarball from [GitHub Releases](https://github.com/IrvanKurniawan624/atlas-bridge/releases). Compare the archive's SHA-256 hash with its entry in `SHA256SUMS` before extracting it. Use `Get-FileHash <archive>` in PowerShell or `sha256sum <archive>` on Linux.
-
-From the extracted directory, run `./atlas-bridge --version` and `./atlas-bridge connect doctor`. On Windows use `.\atlas-bridge.exe` in place of `./atlas-bridge`. No Rust or Python installation is needed for the demo. If you used the earlier separate executables, read the [migration guide](docs/installation.md#migrating-from-separate-rust-executables) first.
 
 ### Try a CI build
 
