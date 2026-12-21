@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-beta.2] - 2026-12-21
+
+### Fixed
+- Pack Windows release ZIP files (`atlas-bridge.exe`, `LICENSE`, `SHA256SUMS`) at the archive root to match Linux tarballs and prerelease checksum checks in CI.
+- Verify extracted archive contents and checksums inside the CI packaging step.
+- Prevent local peer `read`, `list_sent`, `list_inbox` and `peek` from creating empty inbox databases or running schema DDL on read-only paths; add the `(recipient, status, updated_at)` inbox index.
+- Unify versions across Rust (`0.2.0-beta.2`) and Python PEP 440 metadata (`0.2.0b2` in `VERSION`, `pyproject.toml`, and `atlas_bridge.__version__`), with a CI consistency check, and update `rust/Cargo.toml`'s description.
+
 ## [0.2.0-beta.1] - 2026-12-21
 
 This first Rust beta is for isolated testing only. The deprecated Python reference package keeps its own development version.

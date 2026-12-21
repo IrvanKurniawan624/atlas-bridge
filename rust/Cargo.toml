@@ -1,10 +1,10 @@
 [package]
 name = "atlas-bridge-core"
-version = "0.2.0-beta.1"
+version = "0.2.0-beta.2"
 edition = "2024"
 publish = false
 license = "MIT"
-description = "Experimental Atlas Bridge protocol implementation"
+description = "Standalone Atlas Bridge CLI, MCP servers and restricted-transport message bridge."
 
 [[bin]]
 name = "atlas-bridge"

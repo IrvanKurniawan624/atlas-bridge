@@ -62,9 +62,13 @@ jobs:
           (cd bundle && sha256sum "$exe" > SHA256SUMS)
           if [[ "$RUNNER_OS" == Linux ]]; then
             tar -czf atlas-bridge-linux-x64.tar.gz -C bundle .
+            mkdir check && tar -xzf atlas-bridge-linux-x64.tar.gz -C check
           else
-            python -m zipfile -c atlas-bridge-windows-x64.zip bundle/*
+            (cd bundle && python -c 'import pathlib, zipfile; z = zipfile.ZipFile("../atlas-bridge-windows-x64.zip", "w", zipfile.ZIP_DEFLATED); [z.write(p.name) for p in sorted(pathlib.Path(".").iterdir()) if p.is_file()]; z.close()')
+            mkdir check && unzip -q atlas-bridge-windows-x64.zip -d check
           fi
+          (cd check && test -f "$exe" && test -f LICENSE && sha256sum -c SHA256SUMS)
+          rm -rf check
       - name: Upload CI builds
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -122,7 +126,16 @@ jobs:
         run: python -m build
 
       - name: Verify package metadata
-        run: python -c "import pathlib, tomllib; d = tomllib.loads(pathlib.Path('pyproject.toml').read_text()); v = pathlib.Path('VERSION').read_text().strip(); assert d['project']['version'] == v, f'{d[\"project\"][\"version\"]} != {v}'"
+        run: |
+          python - <<'PY'
+          import pathlib, re, tomllib
+          py = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          ver = pathlib.Path("VERSION").read_text(encoding="utf-8").strip()
+          init = re.search(r'__version__\s*=\s*"([^"]+)"', pathlib.Path("src/atlas_bridge/__init__.py").read_text(encoding="utf-8")).group(1)
+          rs = tomllib.loads(pathlib.Path("rust/Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+          rs_pep440 = re.sub(r"-beta\.(\d+)$", r"b\1", rs)
+          assert py == ver == init == rs_pep440, f"mismatch: pyproject={py} VERSION={ver} __init__={init} cargo={rs} ({rs_pep440})"
+          PY
 
   docs-and-diagrams:
     name: Check docs, links, and SVG syntax

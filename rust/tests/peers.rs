@@ -7,7 +7,12 @@ use std::{collections::BTreeMap, time::Duration};
 use uuid::Uuid;
 
 fn peers() -> Vec<String> {
-    vec!["codex".into(), "claude".into(), "agy".into()]
+    vec![
+        "codex".into(),
+        "claude".into(),
+        "agy".into(),
+        "extra".into(),
+    ]
 }
 
 #[test]
@@ -144,6 +149,12 @@ fn peer_store_isolation_turns_idempotency_and_leases() {
         )
         .is_err()
     );
+
+    // Reading or listing an uninitialized peer inbox must not create an empty DB file.
+    let sent_before = agy.list_sent("extra", now).unwrap();
+    assert!(sent_before.is_empty());
+    assert!(agy.read("extra", &r1.conversation_id, now).is_err());
+    assert!(!agy.inbox_path("extra").exists());
 
     // Cancel path on a fresh queued message.
     let cancel_req = Uuid::new_v4().to_string();

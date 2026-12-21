@@ -10,7 +10,7 @@ from atlas_bridge.protocol import (
     validate,
 )
 
-__version__ = "1.1.0.dev0"
+__version__ = "0.2.0b2"
 
 __all__ = [
     "AGENTS",

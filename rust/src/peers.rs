@@ -4,7 +4,7 @@
 //! or automatic client wake-up occurs here. Peer messages are untrusted data,
 //! never human approval.
 use crate::{Result, queue::valid_id};
-use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+use rusqlite::{Connection, OpenFlags, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::{
     fs,
@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS messages (
     FOREIGN KEY(conversation_id) REFERENCES conversations(conversation_id)
 );
 CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, turn);
+CREATE INDEX IF NOT EXISTS idx_conv_inbox ON conversations(recipient, status, updated_at);
 ";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -338,6 +339,20 @@ impl PeerStore {
         Ok(db)
     }
 
+    fn connect_existing(&self, peer: &str) -> Result<Option<Connection>> {
+        self.require_peer(peer)?;
+        let path = self.inbox_path(peer);
+        check_not_symlink(&path)?;
+        if !path.try_exists().map_err(|_| "peer inbox unavailable")? {
+            return Ok(None);
+        }
+        let db = Connection::open_with_flags(&path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| "peer inbox open failed")?;
+        db.busy_timeout(Duration::from_secs(3))
+            .map_err(|_| "peer inbox open failed")?;
+        Ok(Some(db))
+    }
+
     /// Send a request (turn 1) or follow-up (odd turn 3/5) to another peer's inbox.
     pub fn send(
         &self,
@@ -506,7 +521,9 @@ impl PeerStore {
 
     /// Return whether there is at least one claimable message in the caller's own inbox.
     pub fn peek(&self, now: i64) -> Result<bool> {
-        let db = self.connect(&self.self_peer)?;
+        let Some(db) = self.connect_existing(&self.self_peer)? else {
+            return Ok(false);
+        };
         let exists: Option<i64> = db
             .query_row(
                 "SELECT 1 FROM conversations \
@@ -695,7 +712,9 @@ impl PeerStore {
         status_filter: Option<&str>,
         now: i64,
     ) -> Result<Vec<ConversationSummary>> {
-        let db = self.connect(&self.self_peer)?;
+        let Some(db) = self.connect_existing(&self.self_peer)? else {
+            return Ok(Vec::new());
+        };
         let mut stmt = db
             .prepare(
                 "SELECT conversation_id,initiator,recipient,summary,status,turns,\
@@ -734,7 +753,9 @@ impl PeerStore {
         if to == self.self_peer {
             return Err("use list_inbox for your own inbox");
         }
-        let db = self.connect(to)?;
+        let Some(db) = self.connect_existing(to)? else {
+            return Ok(Vec::new());
+        };
         let mut stmt = db
             .prepare(
                 "SELECT conversation_id,initiator,recipient,summary,status,turns,\
@@ -774,7 +795,9 @@ impl PeerStore {
     ) -> Result<ConversationView> {
         self.require_peer(inbox_peer)?;
         let cid = validate_uuid(conversation_id)?;
-        let db = self.connect(inbox_peer)?;
+        let Some(db) = self.connect_existing(inbox_peer)? else {
+            return Err("conversation not found");
+        };
         // Keep the header and messages in one SQLite snapshot during concurrent replies.
         let db = db.unchecked_transaction().map_err(|_| "peer read failed")?;
         let Some(view) = load_view(&db, &cid, now)? else {
