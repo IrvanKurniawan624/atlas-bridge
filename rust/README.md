@@ -1,9 +1,15 @@
-# Rust bridge prototype
+# Rust bridge crate
 
 This unpublished crate implements protocol v1, the queue, both SSH routes,
-a controller CLI, Linux worker sockets, the worker adapter and a stdio MCP
-server. Python remains the installed implementation. Rust builds separate
-native executables for now. The Linux socket commands require Linux.
+a controller CLI, Linux worker sockets, the worker adapter, a stdio MCP
+server, local peer-to-peer SQLite inboxes (`atlas-bridge-peer`), the SQLite
+completion outbox (`outbox`) and the `verify`, `register` and `connect`
+helpers. [Install all native commands together](../docs/installation.md).
+The registration helpers use the adjacent Rust MCP server by default.
+Use `--python` only for legacy integrations. The Python implementation
+remains available for compatibility tests and rollback. Rust currently
+builds separate executables. Single-binary packaging is planned. The Linux socket commands require
+Linux.
 
 ## Try the queue locally
 
@@ -91,9 +97,35 @@ must reference an absolute configuration file.
 - Health, peek and renew may retry once on a transient transport failure.
   Claim and reply require deliberate retries. Unconfirmed replies stay on disk.
 
+## Verification, registration and completion outbox
+
+- `atlas-bridge-verify` runs `--mode local` against a fresh temporary queue
+  across all configured agents (send, retry deduplication, read, peek, claim,
+  reply, follow-up handover, cancel, list), or `--mode mcp-stdio --config <path>`
+  to verify all ten MCP tools over stdio.
+- `atlas-bridge-register` previews (by default) or explicitly writes
+  (`--apply`, creating a `.bak` backup) TOML or JSON MCP client entries while
+  rejecting concurrent modifications.
+- `atlas-bridge-connect` previews or registers `atlas-bridge` via the native
+  `codex`, `claude` or `agy` CLI (`both` for Codex + Claude, `all` for all
+  three), checks existing Codex/Antigravity entries before adding, and
+  includes `doctor` for a local stdio self-test.
+- [Local peer guide](../docs/peers.md) — `atlas-bridge-peer` provides separate local SQLite inboxes per peer (default
+  `codex,claude,agy`) with launcher-bound `--self` identity, explicit absolute
+  `--dir`, 120s claim leases, 6-turn and 1,000-conversation caps, idempotent
+  UUIDv4 requests and zero SSH or automatic CLI wake-up. Use `mcp` for stdio
+  MCP mode or the CLI subcommands (`list`, `send`, `peek`, `claim`, `renew`,
+  `reply`, `inbox`, `sent`, `read`, `cancel`). Peer messages are untrusted
+  data, never human approval.
+- `atlas_bridge_core::outbox::Outbox` ports the SQLite-backed completion
+  outbox (`PRAGMA synchronous=FULL`, private directory and symlink checks,
+  deterministic SHA-256 task IDs, lease-based retry backoff up to 900s, and
+  optional `blocked`-as-`failed` rewriting) with cross-process schema parity
+  with Python's `agent_outbox.Queue`.
+
 ## Verification
 
-From this directory, with stable Rust and Python 3.11+ on PATH, run
+The cross-language tests require the sibling Python source and Python 3.11+. From this directory, run
 
 ```sh
 cargo fmt --check
@@ -147,10 +179,15 @@ then test switching both ways with an active lease. Preserve the existing
 socket and queue during rollback. Restoring an outdated queue could discard
 work received since the switch.
 
-## Open compatibility checks
+## Compatibility decisions
 
-The Rust parser uses RFC 3339. Python accepts additional ISO 8601 forms,
-and the parsers differ on fractional precision and leap seconds. Test those
-edges before replacing a reader. Rust also rejects duplicate JSON keys when
-deserializing directly into an event.
+- **Timestamps:** Rust validates strict RFC 3339 timestamps (max 35 bytes,
+  timezone required) and explicitly rejects leap seconds (`:60`) to match
+  Python's `datetime.fromisoformat`. Python-only ISO 8601 forms without seconds
+  (`HH:MM+00:00`) or offset colons (`+0000`) are intentionally rejected on the
+  wire. Edge cases are covered by `timestamp_edge_cases` in
+  [tests/protocol.rs](tests/protocol.rs).
+- **Duplicate JSON keys:** `Event::decode` intentionally rejects duplicate JSON
+  keys on untrusted wire inputs even where Python's `json.loads` keeps the last
+  value.
 See the [migration plan](../ROADMAP.md) for the remaining work.

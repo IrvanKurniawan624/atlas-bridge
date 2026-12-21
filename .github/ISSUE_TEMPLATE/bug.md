@@ -7,7 +7,7 @@ title: "[Bug] "
 For security issues, follow SECURITY.md privately. Remove credentials, leases, addresses and private messages.
 
 ## Environment
-Package version or commit, Python version, OS and transport route
+Commit or package version, OS, transport route and output of `rustc -V` (or `python --version` for the legacy package)
 
 ## Minimal reproduction
 Steps using synthetic inputs

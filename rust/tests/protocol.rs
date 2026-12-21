@@ -108,3 +108,31 @@ fn reject_positional_and_duplicate_fields() {
     assert!(Event::decode(b"[]").is_err());
     assert!(Event::decode(raw.as_bytes()).unwrap() == event);
 }
+
+#[test]
+fn timestamp_edge_cases() {
+    let base = PROTOCOL.make(None, message(), now()).unwrap();
+    let base_json = serde_json::to_value(&base).unwrap();
+    let with_created = |ts: &str| {
+        let mut obj = base_json.clone();
+        obj["created_at"] = serde_json::json!(ts);
+        let event = Event::decode(&serde_json::to_vec(&obj).unwrap()).unwrap();
+        PROTOCOL.validate(&event, "control", now())
+    };
+    // Accepted RFC 3339 variants matching Python fromisoformat.
+    assert!(with_created("2026-01-01T00:00:00Z").is_ok());
+    assert!(with_created("2026-01-01t00:00:00Z").is_ok());
+    assert!(with_created("2026-01-01 00:00:00Z").is_ok());
+    assert!(with_created("2026-01-01T00:00:00.123456Z").is_ok());
+    assert!(with_created("2026-01-01T00:00:00.123456789Z").is_ok());
+    assert!(with_created("2026-01-01T01:00:00+01:00").is_ok());
+
+    // Rejected: leap seconds (:60) match Python, missing timezone, length > 35.
+    assert!(with_created("2026-01-01T00:00:60Z").is_err());
+    assert!(with_created("2026-01-01T00:00:00").is_err());
+    assert!(with_created("2026-01-01T00:00:00.0000000000000000Z").is_err());
+
+    // Stricter than Python fromisoformat: require seconds and offset colon.
+    assert!(with_created("2026-01-01T00:00+00:00").is_err());
+    assert!(with_created("2026-01-01T00:00:00+0000").is_err());
+}

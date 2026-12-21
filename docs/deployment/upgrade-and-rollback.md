@@ -1,6 +1,6 @@
 # Upgrade and rollback rehearsal
 
-Record the installed package version, interpreter, service and socket templates, worker command, identity mapping and queue location. Preserve the current wheel and private settings outside the repository.
+Record the installed Rust binary versions or commit, executable paths, any legacy Python interpreter, service and socket templates, worker command, identity mapping and queue location. Preserve working binaries, any legacy wheel and private settings outside the repository. Keep the Python runtime until you have checked every client registration, worker wrapper and service launcher and tested rollback without it.
 
 | Stage | Evidence to collect |
 | --- | --- |

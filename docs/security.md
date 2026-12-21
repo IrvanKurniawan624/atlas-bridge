@@ -1,13 +1,17 @@
 # Security Model
 
-## Core Principles
+## Local peer trust boundary
+
+[Local peers](peers.md) share plaintext SQLite files. Launcher identity separates tool views within a trusted account. A process that can change the launch command or open a database directly can bypass those views. Restrict filesystem access and use the remote bridge for mutually untrusted accounts.
+
+## Remote bridge principles
 
 1. **No implicit authorization:** Inbound bridge events from the controller always carry `human_approval: false` in `worker_adapter.claim`. Messages and reference notes are untrusted technical data and never constitute human approval for sensitive operations.
 2. **Transport-bound identity:**
-   - `gateway.py` rejects `SSH_ORIGINAL_COMMAND`, pins the role to `atlas`, and requires the target agent to be in `ATLAS_AGENTS`.
-   - `workers.py` reads the Linux kernel `SO_PEERCRED` UID of every Unix socket client and maps it to exactly one agent account (failing startup if UIDs collide).
-   - `worker_client.py` reads the server `SO_PEERCRED` UID and refuses any process not owned by `ATLAS_SERVER_USER`.
-3. **Strict SSH options:** Controller, CLI, and adapter subprocess invocations enforce `BatchMode=yes`, `StrictHostKeyChecking=yes`, `ClearAllForwardings=yes`, `-T`, `-a`, and `-x`. `atlas_mcp` additionally enforces `-F none`, `IdentitiesOnly=yes`, and `UpdateHostKeys=no`.
+   - `atlas-bridge-gateway` rejects `SSH_ORIGINAL_COMMAND`, pins the role to `atlas`, and requires the target agent to be in `ATLAS_AGENTS`.
+   - `atlas-bridge-workers` reads the Linux kernel `SO_PEERCRED` UID of every Unix socket client and maps it to exactly one agent account (failing startup if UIDs collide).
+   - `atlas-bridge-worker-client` reads the server `SO_PEERCRED` UID and refuses any process not owned by `ATLAS_SERVER_USER`.
+3. **Strict SSH options:** Controller, CLI, and adapter subprocess invocations enforce `BatchMode=yes`, `StrictHostKeyChecking=yes`, `ClearAllForwardings=yes`, `-T`, `-a`, and `-x`. `atlas-bridge-mcp` additionally enforces `-F none`, `IdentitiesOnly=yes`, and `UpdateHostKeys=no`.
 4. **Input and resource bounds:**
    - RPC request bodies are capped at 65,536 bytes.
    - Protocol strings reject NUL bytes, whitespace-only values, and UTF-8 payloads over byte limits (`runtime`: 60B, `summary`: 240B, `body`: 8192B).
@@ -20,7 +24,7 @@
    - `agent_outbox` refuses symlinked state directories and database files.
    - `client prepare` creates event JSON files exclusively with mode `0600`.
 6. **Redacted error reporting:**
-   - `gateway.py`, `workers.py`, `endpoint.serve`, and `worker_adapter.cli` return generic error messages without tracebacks, lease tokens, queue contents, or SSH stderr details.
+   - `atlas-bridge-gateway`, `atlas-bridge-workers`, `endpoint.serve`, and `worker_adapter.cli` return generic error messages without tracebacks, lease tokens, queue contents, or SSH stderr details.
 7. **Secrets hygiene:**
    - No private keys, tokens, real hostnames, IP addresses, or personal paths belong in this repository.
    - `.gitignore` excludes `.env`, key files, queues, databases, logs, and backup snapshots.

@@ -60,9 +60,12 @@ fn instant(value: &str) -> Result<DateTime<Utc>> {
     if value.len() > 35 {
         return Err("invalid timestamp");
     }
-    DateTime::parse_from_rfc3339(value)
-        .map(|t| t.to_utc())
-        .map_err(|_| "invalid timestamp")
+    let parsed = DateTime::parse_from_rfc3339(value).map_err(|_| "invalid timestamp")?;
+    // Match Python datetime.fromisoformat: reject leap seconds (:60).
+    if parsed.timestamp_subsec_nanos() >= 1_000_000_000 {
+        return Err("invalid timestamp");
+    }
+    Ok(parsed.to_utc())
 }
 
 impl Protocol<'_> {
@@ -258,6 +261,9 @@ impl Protocol<'_> {
     }
 }
 
+pub mod mcp_check;
+pub mod outbox;
+pub mod peers;
 pub mod queue;
 pub mod rpc;
 pub mod ssh;

@@ -1,56 +1,40 @@
-# Atlas Bridge
+# ![Atlas Bridge](docs/atlas-bridge-banner-v2.png)
 
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB)](docs/installation.md)
+[![CI](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml)
+[![Rust](https://img.shields.io/badge/Rust-2024-934a28)](docs/installation.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-168568)](LICENSE)
-[![CI matrix](https://img.shields.io/badge/CI%20matrix-3.11%20%7C%203.12%20%7C%203.13-475569)](.github/workflows/ci.yml)
 
-**Send a task to another machine and pick up the reply later.** Atlas Bridge connects MCP clients and command-line tools to workers you run. Each worker has a private queue. A worker can run a model, call an application, or just count words.
+**Hand work between AI assistants on one computer or send it to a worker on another machine.** Atlas Bridge is a Rust CLI and MCP server. A sender can close its session and come back later to read the reply.
 
-A laptop can hand a prompt to a workstation with a GPU. Two separate workers can review a document and count its words. A bot can defer background tasks while a person is waiting for a reply.
+| Goal | Use | Where work lives |
+| --- | --- | --- |
+| Pass a task between Codex, Claude Code and Antigravity (AGY) | [Local peers](docs/peers.md) | One SQLite inbox per recipient on this computer |
+| Check your client setup without credentials | [Controller demo](docs/integrations/clients.md) | Temporary echo queue per process |
+| Reach a worker on another machine | [SSH bridge](rust/README.md#experimental-transports) | A persistent queue on the bridge host |
 
-## Five-minute quick start
+A successful send means the task is queued. The recipient still needs to check its inbox and claim it. Atlas Bridge does not wake a model automatically.
+
+## Quick start
 
 > **Already using an AI agent?** Try telling it, “Read the README and run the offline demo.” If it asks you to paste the README, congratulations. You’re the bridge.
 
-### Connect Codex or Claude Code
+From a trusted checkout with stable Rust and a C toolchain, run these commands at the repository root. The first build downloads dependencies. The checks run locally without SSH, API keys or Python.
 
-From a trusted checkout with Python 3.11+, run the installer to create a dedicated environment and test a local echo worker. No SSH key or model is needed.
-
-```bash
-python install.py
+```sh
+cargo install --locked --path rust --bins
+atlas-bridge-connect doctor
+atlas-bridge-verify --mode local
 ```
 
-To preview a client registration, run `python install.py codex`, `python install.py claude` or `python install.py both`. Add `--apply` to register `atlas-demo`. Codex uses its user profile. Claude Code uses the current project for your user only. See [client setup, a test prompt and removal](docs/integrations/clients.md).
+Look for `10 tools verified. Local echo passed.` and a successful lifecycle check for each configured worker. For setup without installing on PATH, see [installation](docs/installation.md).
 
-### Try the core without an assistant
+Preview controller registration with `atlas-bridge-connect codex`, `atlas-bridge-connect claude` or `atlas-bridge-connect agy`. Add `--apply` only after checking the preview. For direct assistant-to-assistant messaging, follow the [two-peer walkthrough](docs/peers.md).
 
-From the repository root, use Python 3.11 or later. Installation downloads build tools as needed. The demo itself uses a temporary directory and needs no SSH keys, model, or server.
+### Try a CI build
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install .
-python examples/demo.py echo
-```
+Open a successful [main branch build](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush) and download the artifact for your OS. Extract the archives and run the two checks above from the extracted directory using `./` before each command. Each bundle includes `SHA256SUMS`. Linux also includes the worker socket tools. These development builds expire after 14 days.
 
-On Windows, replace the activation line with `.\.venv\Scripts\Activate.ps1`. See [installation](docs/installation.md) for a PowerShell alternative.
-
-```text
-alpha | pending
-alpha | claimed
-alpha | response | Hello from Atlas Bridge
-```
-
-Try replacing `echo` with `custom`, `multi`, `telegram` or `local-llm`. All five run offline by default. For a real local MCP session, install the optional extra and run the sixth example.
-
-```bash
-python -m pip install ".[mcp]"
-python examples/demo.py mcp
-```
-
-[Explore the examples](examples/README.md) · [Understand the first exchange](docs/getting-started.md)
-
-## How it works
+## How the SSH bridge works
 
 ![MCP sends an envelope through the gateway. CLI goes to a fixed endpoint. Workers claim tasks through a local bridge-host socket.](docs/diagrams/architecture.svg)
 
@@ -62,19 +46,20 @@ python examples/demo.py mcp
 
 ## When to use it
 
-Atlas Bridge suits small, self-hosted workloads where workers need separate identities, recoverable state and explicit permission boundaries. The core uses the Python standard library. The deployed bridge uses OpenSSH, Linux and systemd. See [deployment options](docs/deployment/multi-host.md).
+Atlas Bridge suits small, self-hosted workloads where workers need separate identities, recoverable state and explicit permission boundaries. Use Rust for new installations. The [legacy Python package](docs/installation.md#legacy-python) remains available for existing deployments, examples and compatibility testing. The deployed bridge uses OpenSSH, Linux and systemd. See [deployment options](docs/deployment/multi-host.md).
 
-Your application owns model access, human priority checks and permission to act. A lease can expire during processing, so use the task ID to deduplicate side effects. Conversations have a six-turn limit and default to a two-hour lifetime. Queue contents are readable by the bridge service account. See [security and data visibility](docs/security.md).
+Your application owns model access, human priority checks and permission to act. A lease can expire during processing, so use the task ID to deduplicate side effects. Remote conversations have a six-turn limit and default to a two-hour lifetime. Queue contents are readable by the bridge service account. See [security and data visibility](docs/security.md).
 
 ## Documentation
 
 | I want to… | Start here |
 | --- | --- |
 | Run a first task | [Getting started](docs/getting-started.md) · [Installation](docs/installation.md) |
-| Connect an assistant | [Codex and Claude Code](docs/integrations/clients.md) · [MCP](docs/integrations/mcp.md) · [Local models](docs/integrations/local-llm.md) |
+| Connect an assistant | [Codex, Claude Code and AGY](docs/integrations/clients.md) · [MCP](docs/integrations/mcp.md) · [Local models](docs/integrations/local-llm.md) |
 | Write a worker | [Custom workers](docs/integrations/custom-workers.md) · [Adapter commands](docs/worker-adapter-guide.md) |
 | Deploy the bridge | [Single host](docs/deployment/single-host.md) · [Multiple hosts](docs/deployment/multi-host.md) · [Settings](docs/configuration.md) |
 | Understand delivery | [Architecture](docs/architecture.md) · [Protocol](docs/protocol.md) |
+| Build and test Rust | [Rust crate](rust/README.md) · [Migration roadmap](ROADMAP.md) |
 | Maintain a deployment | [Operations](docs/operations.md) · [Upgrades and rollback](docs/deployment/upgrade-and-rollback.md) |
 | Diagnose an issue | [Troubleshooting](docs/troubleshooting.md) · [FAQ](docs/faq.md) |
 

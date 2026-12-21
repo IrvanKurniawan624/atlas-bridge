@@ -7,26 +7,26 @@
 ### 1. Bridge Host (Linux + systemd)
 
 1. Create a dedicated non-root service account (`ATLAS_SERVER_USER`) and one isolated Unix account per worker agent ID.
-2. Install the package into a dedicated virtual environment (for example `/opt/atlas-bridge/.venv`).
+2. Build the [Rust binaries](installation.md) and place them under a stable, administrator-owned directory such as `/opt/atlas-bridge/bin`.
 3. Create a private environment file (`chmod 600`) based on [config/atlas-bridge.env.example](../config/atlas-bridge.env.example) defining `ATLAS_AGENT_ID`, `ATLAS_AGENTS`, `ATLAS_QUEUE_DIR`, `ATLAS_SOCKET_NAME`, and `ATLAS_SERVER_USER`.
 4. Ensure `ATLAS_QUEUE_DIR` is local storage owned by the service account with mode `0700`.
-5. Adapt placeholder paths in [deploy/systemd/atlas-bridge.socket](../deploy/systemd/atlas-bridge.socket) and [deploy/systemd/atlas-bridge.service](../deploy/systemd/atlas-bridge.service) and install both as user units under the service account. The socket creator UID must match `ATLAS_SERVER_USER`. The service requires `~/.config/atlas-bridge/service.env` under that account. Changing `ATLAS_SOCKET_NAME` also requires editing `ListenStream`.
-   Install [atlas-worker](../deploy/bin/atlas-worker) as `/usr/local/bin/atlas-worker` with mode `0755`. Match its interpreter path to the virtual environment. Worker accounts need read and execute access to the wrapper and environment, with write access restricted to the installer.
+5. Adapt placeholder paths in [deploy/systemd/atlas-bridge.socket](../deploy/systemd/atlas-bridge.socket) and [deploy/systemd/atlas-bridge.service](../deploy/systemd/atlas-bridge.service) and install both as user units under the service account. The checked-in service template is for legacy Python deployments. For Rust, replace its ExecStart line with `ExecStart=/opt/atlas-bridge/bin/atlas-bridge-workers` and drop `Environment=PYTHONUNBUFFERED=1`. The socket creator UID must match `ATLAS_SERVER_USER`. The service requires `~/.config/atlas-bridge/service.env` under that account. Changing `ATLAS_SOCKET_NAME` also requires editing `ListenStream`.
+   Install the native `atlas-bridge-worker-client` as `/usr/local/bin/atlas-worker` with mode `0755`. The [Python wrapper](../deploy/bin/atlas-worker) is for legacy deployments. Worker accounts need read and execute access. Reserve write access for the installer.
 6. Configure forced SSH commands (`command="..."`, `no-port-forwarding`, `no-X11-forwarding`, `no-agent-forwarding`, `no-pty`):
    - MCP controller keys execute `atlas-bridge-gateway` with the bridge environment file loaded.
-   - CLI keys use a separate forced endpoint for each agent, for example `atlas-bridge-endpoint alpha atlas`. See [routing examples](deployment/multi-host.md).
+   - CLI keys use a separate forced endpoint for each agent, for example `atlas-bridge-endpoint alpha atlas --queue-dir /var/lib/atlas-bridge/queue`. See [routing examples](deployment/multi-host.md).
    - Worker agent keys execute `/usr/local/bin/atlas-worker` with `ATLAS_SERVER_USER`, `ATLAS_AGENTS`, and `ATLAS_SOCKET_NAME` supplied by a trusted launcher. The wrapper does not load the service environment file.
 7. Verify socket activation from each worker account using `atlas-worker health` and confirm the returned `endpoint` matches that account.
 
 ### 2. Worker Runtime
 
-1. Install `atlas-bridge` (core stdlib only; `mcp` extra is not required on workers).
+1. Install the native `atlas-bridge-adapter` executable on the worker machine.
 2. Configure a dedicated SSH alias and strict `known_hosts` for the worker account. Set `ATLAS_WORKER_SSH_CONFIG` to an absolute path only when the watcher's home differs from the SSH config location.
 3. Follow [worker-adapter-guide.md](worker-adapter-guide.md) to verify `health`, `peek`, and idle gating before enabling any hook.
 
 ### 3. Controller Device
 
-1. Install `atlas-bridge[mcp]` in a dedicated virtual environment.
+1. Install the [native commands](installation.md) together. Run `atlas-bridge-connect doctor`.
 2. Enroll a device-specific SSH key (`ATLAS_SSH_KEY`). Never share keys across devices.
 3. Preview MCP configuration changes safely with dry-run mode:
    ```bash
@@ -40,14 +40,14 @@ See the [upgrade rehearsal](deployment/upgrade-and-rollback.md) before making ch
 
 1. Pause outbound controller automation and wait for active `claimed` tasks to settle (or expire past 120s).
 2. Back up the queue directory (`ATLAS_QUEUE_DIR`), adapter state directories, and configuration files to private storage outside the repository.
-3. Upgrade the package inside the virtual environment. In an isolated environment with the same version and the `mcp` extra installed, run `atlas-bridge-verify --mode local` before restarting the socket unit.
+3. Stage a separate copy of the new binaries. Run `atlas-bridge-verify --mode local` and `atlas-bridge-connect doctor` in isolation. Rehearse the service switch and rollback on a private test socket before changing the live service.
 4. Test `health` from the controller and each worker account before resuming traffic.
 
 ## Rollback Procedure
 
 1. Disable the worker adapter hook branch first so higher-priority human channels remain unaffected.
 2. Stop only `atlas-bridge.socket` / `atlas-bridge.service` if rolling back the bridge host.
-3. Reinstall the previous version or restore the prior virtualenv and `.bak` configuration files.
+3. Restore the previous binaries and settings. For a Python rollback, restore the previous virtual environment and its launch commands.
 4. Do **not** delete queue JSON files or reset adapter state blindly—preserve pending/unconfirmed records for reconciliation.
 
 ## Safe Recovery

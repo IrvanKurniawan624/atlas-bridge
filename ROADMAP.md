@@ -1,50 +1,21 @@
 # Roadmap
 
-## Available in the development checkout
+## Rust first
 
-- [Native MCP registration](docs/integrations/clients.md) for Codex and Claude Code, an offline echo session and a local diagnostic command.
+Use the [Rust commands](docs/installation.md) for new installations. The legacy Python runtime is deprecated for new setups. Keep the Python code while CI uses it as a reference, existing clients and service wrappers depend on it, or a supported rollback still needs it.
 
-- MCP and per-agent CLI controller routes, persistent queues and lease recovery.
-- Linux worker authentication, optional completion reports and six [examples](examples/README.md).
+### Available in this checkout
 
-## Rust migration
+- Protocol v1, durable queues, SSH routes, Linux socket activation and worker adapter. See [compatibility decisions](rust/README.md#compatibility-decisions).
+- Controller MCP, native [Codex, Claude Code and AGY registration](docs/integrations/clients.md), offline echo, diagnostics, file registration and the completion outbox library.
+- [Local peer inboxes](docs/peers.md) with eleven MCP tools, SQLite persistence, claim leases, cancellation and follow-ups. The three-process test exercises the MCP servers with synthetic clients. Real assistant sessions still require explicit setup and polling.
 
-The Python implementation remains the reference and the default installation.
-Develop Rust alongside it in [rust/](rust/README.md) in this repository.
-Keep the current wire protocol stable while replacing components. A milestone
-is complete only when its acceptance checks pass.
+### Remaining migration work
 
-1. **Protocol v1 (in progress).** Build, validate and receive events. Compare
-   both implementations offline, including retries, invalid inputs, expiry,
-   turn limits and conversation lineage. Resolve timestamp and parsing differences.
-2. **Durable queues (in progress).** The experimental Rust endpoint supports
-   all nine operations. Mixed Python and Rust tests passed on Windows and
-   Linux under WSL with disposable queues, including competing claims, lease
-   recovery and cancellation. Isolated Linux checks also covered a full
-   tmpfs, process termination during writes, the 1,000-record limit and
-   concurrent duplicates. Power-loss recovery still needs filesystem testing.
-   Keep the explicit test directory requirement until launcher integration.
-3. **Transport and clients (in progress).** The Rust CLI, forced gateway and
-   Linux worker sockets passed offline tests with a stand-in for OpenSSH,
-   real Unix peer credentials and simulated socket activation. A separate
-   Linux rehearsal verified strict SSH health and rejection paths, real
-   user-systemd activation, idle restart and lease continuity on rollback.
-   The [opt-in load test](rust/README.md#optional-systemd-soak) reproduces
-   the worker burst and checks for restarts under a four-task limit. The Rust
-   adapter, ten MCP tools and echo demo are implemented. The Python SDK
-   verified tool schemas. Test native registration and diagnostics with
-   isolated Codex and Claude Code profiles before changing defaults.
-4. **Native distribution.** Aim for one executable per platform with CLI
-   subcommands. Keep headless use independent of the UI. Test Windows and Linux
-   binaries, clean installs, upgrades and rollback. Compare peak memory, idle CPU, latency and sustained
-   load against Python. Keep the Python fallback until parity is demonstrated.
-5. **Local peers.** Add Antigravity registration and separate inboxes for Codex,
-   Claude Code and Antigravity. Prove two-way messaging without SSH. Evaluate
-   SQLite for receipts and recovery. Bound storage and automated turns. Treat
-   peer requests as untrusted. Enable wake-up only for verified client APIs.
-6. **Coordination.** Add file reservations, task checkpoints, handovers and an
-   optional read-only desktop dashboard without a hosted website. Test interruption,
-   quota exhaustion and human stop requests. Distinguish queued, acknowledged and completed work.
+1. Verify clean installs, upgrades and removal with isolated client profiles on Windows and Linux. Test real client-to-client handoffs and longer runs before switching profiles.
+2. Replace remaining Python deployment wrappers and port the examples. Establish standalone Rust fixtures for interoperability tests. Keep a tested rollback and document the migration before removing Python.
+3. After parity checks pass, consolidate commands into one executable per platform. Preserve headless operation and compatibility for existing launch commands.
+4. Explore opt-in wake-up with verified client APIs, file reservations, handover checkpoints and an optional desktop dashboard. Treat peer requests as untrusted and keep explicit human controls.
 
 Deployment and publication are separate decisions. Rehearse migration and
 rollback on isolated fixtures before switching any existing installation.

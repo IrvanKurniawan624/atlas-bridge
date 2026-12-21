@@ -2,7 +2,9 @@
 
 | Symptom | First check |
 | --- | --- |
-| CLI missing from PATH | Check `codex --version` or `claude --version`. Windows registration requires the native executable. |
+| Missing sibling MCP executable | Install all binaries together with `cargo install --locked --path rust --bins`. Check the path of the helper in use. |
+| Peer message still queued | Open the recipient session and check `peer_peek`. Verify the same absolute directory and separate launcher identities. |
+| CLI missing from PATH | Check `codex --version`, `agy --help` or `claude --version`. Windows registration requires the native executable. |
 | Server already exists | Inspect the entry before changing anything. Choose another `--name` for a separate profile. |
 | Demo history disappeared | The demo queue lasts for one server process. Use an enrolled bridge for persistent queues. |
 | Python cannot import the package | Run `python -m pip show atlas-bridge` using the same interpreter as the example. Install from the checkout root. |
@@ -15,4 +17,4 @@
 | Reply status is uncertain | Read the conversation first. Keep the original task ID and saved reply. Never repeat an external action solely because delivery timed out. |
 | Listing fails on a corrupt record | Pause writers, back up private state and inspect the affected file locally. Follow [recovery guidance](operations.md). |
 
-For support, provide the platform, Python version, package version and a minimal synthetic reproduction. Strip addresses, identities, message contents, leases and keys. Report sensitive concerns [privately](../SECURITY.md).
+For support, provide the platform, binary revision, Rust version or legacy Python version and a minimal synthetic reproduction. Strip addresses, identities, message contents, leases and keys. Report sensitive concerns [privately](../SECURITY.md).

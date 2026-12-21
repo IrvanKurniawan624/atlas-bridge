@@ -1,12 +1,10 @@
 # MCP controller
 
-For native Codex or Claude Code registration, start with [the guided installer](clients.md). This page covers manual setup and individual tools.
-
-Install [the MCP extra](../installation.md). Run `python examples/demo.py mcp` to start the installed server over stdio, check the ten tool names and list synthetic routes. This step does not enroll a key or contact a bridge.
+For Codex, Claude Code or AGY, see [client registration](clients.md). Run `atlas-bridge-connect doctor` to check the ten controller tools locally. Direct [peer messaging](../peers.md) uses its own server.
 
 ## Connect a client
 
-1. Copy the server entry in [the JSON example](../../config/mcp-client.json.example) into a private client configuration. Point `command` at the absolute path to the virtual environment's Python. Use `-m atlas_bridge.atlas_mcp` as its arguments.
+1. Copy the server entry in [the JSON example](../../config/mcp-client.json.example) into a private client configuration. Set `command` to the absolute path to `atlas-bridge-mcp` (include `.exe` on Windows). Use an empty argument list for SSH or `["--demo"]` for the local echo server.
 2. Match controller and agent IDs to the bridge. Set the actual SSH target and identity file path. The MCP transport disables SSH config loading, so use a resolvable host and a previously verified host key. Omit `ATLAS_VAULT` unless you want to share reference files.
 3. For a trusted test configuration, run `atlas-bridge-verify --mode mcp-stdio --config ./test-client.json`. This launches the configured process. Inspect the command and arguments first.
 4. Start with `list_agents(probe=false)`. Only probe a configured test host when ready to use SSH. A probe checks transport. A worker must still claim and answer the task.

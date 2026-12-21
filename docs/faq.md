@@ -1,8 +1,12 @@
 # Frequently asked questions
 
+### Do I need Python?
+
+New Rust installations can run the controller, peer inboxes and worker tools without Python. The legacy installer, example scripts and interoperability tests still use Python. Keep the old environment while client profiles, service definitions or rollback procedures depend on it.
+
 ### Do I need a model or an API key?
 
-No. The [echo and word-count examples](../examples/README.md) run locally with the core package. A model is one possible worker implementation.
+No. Run `atlas-bridge-connect doctor` or [try a local handoff](peers.md) offline. A model is one possible worker implementation.
 
 ### Can I use Windows?
 

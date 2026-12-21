@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Native Rust CLI and MCP server with offline verification and setup for Codex, Claude Code and Antigravity.
+- Local peer inboxes with SQLite storage, claim leases and idempotent sends.
+- Windows and Linux Rust builds in CI. Python remains available for compatibility testing and rollback.
 - One-command installation, local diagnostics and native Codex and Claude Code MCP setup with a temporary echo queue.
 - MIT licensing, installation and routing guides, runnable examples and Linux socket integration coverage.
 - Provider-independent worker adapter with a configurable runtime label, private state directory and SSH settings.

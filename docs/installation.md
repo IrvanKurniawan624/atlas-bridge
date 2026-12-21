@@ -1,12 +1,41 @@
 # Installation
 
+Use stable Rust with edition 2024 support, Cargo and a native C toolchain for bundled SQLite. On Windows use the linker for your Rust target (MSVC Build Tools with the Windows SDK, or MinGW-w64 for GNU). On Ubuntu install `build-essential`. Windows and Linux can run the controller and local peers. The systemd worker socket requires Linux.
+
+## Install the Rust commands
+
+From a trusted checkout root, run the following in a shell where Cargo is available.
+
+```sh
+cargo install --locked --path rust --bins
+atlas-bridge-connect doctor
+atlas-bridge-verify --mode local
+```
+
+Cargo normally installs into `~/.cargo/bin`. Keep the executables together. Registration looks for `atlas-bridge-mcp` beside the helper and records its absolute path. If an old environment is active, check `Get-Command atlas-bridge-connect` in PowerShell or `command -v atlas-bridge-connect` on Linux before applying changes.
+
+## Try a build without installing
+
+```sh
+cargo build --locked --manifest-path rust/Cargo.toml --bins
+./rust/target/debug/atlas-bridge-connect doctor
+```
+
+On Windows run `.\rust\target\debug\atlas-bridge-connect.exe doctor`. If you set `CARGO_TARGET_DIR`, use that directory in place of `rust/target`. Avoid registering a disposable build that will disappear during cleanup.
+
+[Connect an assistant](integrations/clients.md) or [test a local handoff](peers.md). No Python interpreter is required for these native commands.
+
+## Legacy Python
+
+The Python implementation is deprecated for new installations. Keep it for existing clients, rollback, the [Python examples](../examples/README.md) and cross-language tests. There is no scheduled removal date. Installing Rust does not change existing client registrations or systemd units.
+
 Start in the directory containing `pyproject.toml`. Use Python 3.11 or newer. The core package has no runtime dependencies. The installer may download build tools and optional extras.
 
-## Automatic setup with MCP
+### Automatic Python setup with MCP
 
-Run `python install.py` for a dedicated environment, dependency check and offline request/reply test. Follow [client setup](integrations/clients.md) for Codex and Claude Code. For manual control or a core-only install, use the commands below.
+Run `python install.py` for a dedicated environment, dependency check and offline request/reply test. Use `python install.py --help` for legacy client options. For manual control or a core-only install, use the commands below.
 
-## Linux or macOS
+### Linux or macOS
 
 ```bash
 python3 -m venv .venv
@@ -15,7 +44,7 @@ python -m pip install .
 python examples/demo.py echo
 ```
 
-## Windows PowerShell
+### Windows PowerShell
 
 You can use the virtual environment directly without changing execution policy.
 
@@ -27,7 +56,7 @@ py -3 -m venv .venv
 
 For the remaining guides, `python` refers to the virtual environment interpreter. Console commands are in its `bin` or `Scripts` directory.
 
-## Choose the components
+### Choose the components
 
 | Install from this checkout | Includes |
 | --- | --- |

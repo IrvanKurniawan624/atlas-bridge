@@ -4,7 +4,9 @@ Start with the [offline example](docs/getting-started.md). For a change to deliv
 
 ## Local checks
 
-From an activated Python 3.11+ virtual environment at the project root, run:
+Build new features in Rust. From `rust/`, run `cargo fmt --check`, `cargo test --locked` and `cargo clippy --locked --all-targets -- -D warnings`. Set `PYTHON=python3` on Unix if needed for the interoperability suite. See [verification](rust/README.md#verification) and [the peer walkthrough](docs/peers.md).
+
+For the legacy package and interoperability fixtures, activate a Python 3.11+ virtual environment and run these checks from the project root.
 
 ```bash
 python -m pip install -e ".[dev,mcp]"

@@ -5,7 +5,7 @@ Choose the SSH entry point by client. The MCP and CLI request shapes are differe
 | Sender | Bridge-side forced command | Example stdin |
 | --- | --- | --- |
 | MCP server | `atlas-bridge-gateway` | `{"agent":"alpha","request":{"op":"list"}}` |
-| SSH CLI using alias `atlas-alpha` | `atlas-bridge-endpoint alpha atlas` | `{"op":"list"}` |
+| SSH CLI using alias `atlas-alpha` | `atlas-bridge-endpoint alpha atlas --queue-dir /var/lib/atlas-bridge/queue` | `{"op":"list"}` |
 | Worker adapter using alpha's Unix account | `/usr/local/bin/atlas-worker` | `{"op":"peek"}` |
 
 The first two commands run under the bridge service account with the same private queue settings. For the CLI, fix the agent and role in the trusted launcher. Give each alias its own restricted key. Never interpolate caller-supplied arguments into a forced command.
