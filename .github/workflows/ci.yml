@@ -65,7 +65,7 @@ jobs:
             mkdir check && tar -xzf atlas-bridge-linux-x64.tar.gz -C check
           else
             (cd bundle && python -c 'import pathlib, zipfile; z = zipfile.ZipFile("../atlas-bridge-windows-x64.zip", "w", zipfile.ZIP_DEFLATED); [z.write(p.name) for p in sorted(pathlib.Path(".").iterdir()) if p.is_file()]; z.close()')
-            mkdir check && unzip -q atlas-bridge-windows-x64.zip -d check
+            mkdir check && python -m zipfile -e atlas-bridge-windows-x64.zip check
           fi
           (cd check && test -f "$exe" && test -f LICENSE && sha256sum -c SHA256SUMS)
           rm -rf check
