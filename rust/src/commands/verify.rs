@@ -2,7 +2,6 @@
 //!
 //! Default mode (`--mode local`) runs strictly in a temporary directory with
 //! synthetic data and never contacts SSH, live queues, or user configuration files.
-#![forbid(unsafe_code)]
 
 use atlas_bridge_core::{
     Event, Message, Protocol,
@@ -27,7 +26,6 @@ enum Format {
 }
 
 #[derive(Parser)]
-#[command(name = "atlas-bridge-verify")]
 struct Args {
     /// Verification mode (default: local synthetic lifecycle).
     #[arg(long, value_enum, default_value_t = Mode::Local)]
@@ -210,8 +208,8 @@ fn verify_mcp_stdio(args: &Args) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge verify".into()).chain(args));
     let result = match args.mode {
         Mode::Local => verify_local().map(|agents| {
             for agent in agents {

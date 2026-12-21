@@ -2,7 +2,7 @@
 
 These instructions connect the **controller** with ten MCP tools. For the separate eleven-tool peer inbox, use [local peers](../peers.md).
 
-[Install the Rust commands](../installation.md), then run `atlas-bridge-connect doctor`. It checks CLI availability and runs an isolated echo exchange with the adjacent native MCP server. No assistant needs to be installed for this check.
+[Install the Rust commands](../installation.md), then run `atlas-bridge connect doctor`. It checks CLI availability and runs an isolated echo exchange with the built-in MCP server. No assistant needs to be installed for this check.
 
 ## Choose a client
 
@@ -10,9 +10,9 @@ Run the preview first. The CLI must be on PATH when applying. On Windows the hel
 
 | Client | Preview | Register the offline demo | Scope |
 | --- | --- | --- | --- |
-| Codex | `atlas-bridge-connect codex` | `atlas-bridge-connect codex --apply` | User |
-| Claude Code | `atlas-bridge-connect claude` | `atlas-bridge-connect claude --apply` | Local project |
-| Antigravity | `atlas-bridge-connect agy` | `atlas-bridge-connect agy --apply` | User |
+| Codex | `atlas-bridge connect codex` | `atlas-bridge connect codex --apply` | User |
+| Claude Code | `atlas-bridge connect claude` | `atlas-bridge connect claude --apply` | Local project |
+| Antigravity | `atlas-bridge connect agy` | `atlas-bridge connect agy --apply` | User |
 
 Use `both` for Codex and Claude or `all` for all three. Registration runs sequentially. If one fails, earlier changes remain. The helper checks the AGY list for duplicate names. Choose a separate `--name` when migrating from Python, test it, then retire the old registration after verifying rollback. The optional `--python` flag explicitly selects a legacy interpreter with the MCP extra installed.
 
@@ -29,7 +29,7 @@ The expected reply is `ping`. Alpha and beta are echo workers. Each server proce
 Use this only with an enrolled test account and a verified SSH host key. Replace all example settings. The CLI accepts a file path for the identity. Never paste key contents into a command.
 
 ```bash
-atlas-bridge-connect codex --target bridge@host.example --identity ~/.ssh/bridge-test --agents alpha,beta
+atlas-bridge connect codex --target bridge@host.example --identity ~/.ssh/bridge-test --agents alpha,beta
 ```
 
 Use the client names above for other profiles. Set `--controller` if the bridge uses a different controller ID from `atlas-client`. The preview checks the key path and server's local route list without making an SSH connection. Review the destination, then append `--apply` if appropriate. This registers `atlas-core`, separate from `atlas-demo`. Subsequent tool calls can contact the configured host. See [SSH routing](../deployment/multi-host.md) and [worker integration](../worker-adapter-guide.md).

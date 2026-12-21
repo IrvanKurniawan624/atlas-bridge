@@ -1,8 +1,8 @@
 # Your first exchange
 
-[Install Rust Atlas Bridge](installation.md), then run `atlas-bridge-connect doctor`. It starts an isolated MCP server, checks ten tools and sends a synthetic ping to the echo worker. Look for `10 tools verified. Local echo passed.`
+[Install Rust Atlas Bridge](installation.md), then run `atlas-bridge connect doctor`. It starts an isolated MCP server, checks ten tools and sends a synthetic ping to the echo worker. Look for `10 tools verified. Local echo passed.`
 
-Run `atlas-bridge-verify --mode local` to exercise queue recovery, duplicate sends and replies without a live host. For a conversation you can inspect, follow the [local peer walkthrough](peers.md). To connect an assistant, [preview its registration](integrations/clients.md).
+Run `atlas-bridge verify --mode local` to exercise queue recovery, duplicate sends and replies without a live host. For a conversation you can inspect, follow the [local peer walkthrough](peers.md). To connect an assistant, [preview its registration](integrations/clients.md).
 
 ## Legacy Python example
 

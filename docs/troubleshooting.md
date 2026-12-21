@@ -2,7 +2,7 @@
 
 | Symptom | First check |
 | --- | --- |
-| Missing sibling MCP executable | Install all binaries together with `cargo install --locked --path rust --bins`. Check the path of the helper in use. |
+| MCP fails after an upgrade | Check the executable path and first argument (`mcp` or `peer`). Run `atlas-bridge connect doctor`. |
 | Peer message still queued | Open the recipient session and check `peer_peek`. Verify the same absolute directory and separate launcher identities. |
 | CLI missing from PATH | Check `codex --version`, `agy --help` or `claude --version`. Windows registration requires the native executable. |
 | Server already exists | Inspect the entry before changing anything. Choose another `--name` for a separate profile. |

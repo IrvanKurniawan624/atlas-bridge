@@ -1,5 +1,4 @@
 //! Stdio MCP server. No client registration, network listener or model credentials.
-#![forbid(unsafe_code)]
 mod bridge;
 
 use atlas_bridge_core::rpc;
@@ -123,8 +122,8 @@ impl ServerHandler for Atlas {
 }
 
 #[tokio::main(worker_threads = 2)]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let args = Args::parse();
+pub async fn execute(args: std::env::ArgsOs) -> Result<(), Box<dyn std::error::Error>> {
+    let args = Args::parse_from(std::iter::once("atlas-bridge mcp".into()).chain(args));
     let demo = if args.demo {
         Some(Mutex::new(
             tempfile::Builder::new().prefix("atlas-echo-").tempdir()?,

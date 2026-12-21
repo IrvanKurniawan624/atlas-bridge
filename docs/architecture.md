@@ -12,12 +12,12 @@ The [local peer service](peers.md) uses SQLite independently of the remote bridg
 
 | Entry point | Responsibility |
 | --- | --- |
-| `atlas-bridge-connect`, `atlas-bridge-register`, `atlas-bridge-verify` | Client setup, configuration and diagnostics |
-| `atlas-bridge-mcp`, `atlas-bridge-client` | Controller MCP and command-line requests |
-| `atlas-bridge-gateway`, `atlas-bridge-endpoint` | Restricted SSH entry points |
-| `atlas-bridge-workers`, `atlas-bridge-worker-client` | Socket activation and authenticated local worker access |
-| `atlas-bridge-adapter` | Worker-side claim, lease and reply state |
-| `atlas-bridge-peer` | Local CLI and MCP inboxes |
+| `atlas-bridge connect`, `atlas-bridge register`, `atlas-bridge verify` | Client setup, configuration and diagnostics |
+| `atlas-bridge mcp`, `atlas-bridge client` | Controller MCP and command-line requests |
+| `atlas-bridge gateway`, `atlas-bridge endpoint` | Restricted SSH entry points |
+| `atlas-bridge workers`, `atlas-bridge worker-client` | Socket activation and authenticated local worker access |
+| `atlas-bridge adapter` | Worker-side claim, lease and reply state |
+| `atlas-bridge peer` | Local CLI and MCP inboxes |
 
 See [Rust command details](../rust/README.md) for deployment flags. The completion outbox is a Rust library module.
 

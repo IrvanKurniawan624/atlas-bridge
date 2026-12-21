@@ -34,18 +34,21 @@ pub struct ServerSpec {
     pub env: BTreeMap<String, String>,
 }
 
-/// Resolve the installed sibling, never an unrelated command on PATH.
+/// Launch the current installation, never an unrelated command on PATH.
 pub fn controller_command(python: Option<&str>) -> Result<String> {
     if let Some(path) = python {
         return Ok(path.to_owned());
     }
-    let path = std::env::current_exe()
-        .map_err(|_| "cannot locate installed executable")?
-        .with_file_name(format!("atlas-bridge-mcp{}", std::env::consts::EXE_SUFFIX));
-    if !path.is_file() {
-        return Err(
-            "missing atlas-bridge-mcp beside this executable. Build or install all binaries together",
-        );
+    let mut path = std::env::current_exe().map_err(|_| "cannot locate installed executable")?;
+    // Windows hard links can retain the old launcher name.
+    if matches!(
+        path.file_stem().and_then(|s| s.to_str()),
+        Some("atlas-bridge-connect" | "atlas-bridge-register")
+    ) {
+        path.set_file_name(format!("atlas-bridge{}", std::env::consts::EXE_SUFFIX));
+        if !path.is_file() {
+            return Err("install atlas-bridge beside the compatibility link");
+        }
     }
     path.into_os_string()
         .into_string()

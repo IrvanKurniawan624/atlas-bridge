@@ -7,7 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-12-21
+
+This first Rust beta is for isolated testing only. The deprecated Python reference package keeps its own development version.
+
 ### Added
+- One `atlas-bridge` executable with eleven commands. See the [launcher migration guide](docs/installation.md#migrating-from-separate-rust-executables) before upgrading.
 - Native Rust CLI and MCP server with offline verification and setup for Codex, Claude Code and Antigravity.
 - Local peer inboxes with SQLite storage, claim leases and idempotent sends.
 - Windows and Linux Rust builds in CI. Python remains available for compatibility testing and rollback.

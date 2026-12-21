@@ -62,8 +62,8 @@ fn peer(stream: &UnixStream, seconds: u64) -> Result<u32> {
         .map_err(|_| "unknown peer")
 }
 
-pub fn serve(protocol: &Protocol<'_>) -> Result<()> {
-    if env::args_os().len() != 1
+pub fn serve(protocol: &Protocol<'_>, mut args: env::ArgsOs) -> Result<()> {
+    if args.next().is_some()
         || env::var("LISTEN_PID").ok() != Some(std::process::id().to_string())
         || env::var("LISTEN_FDS").as_deref() != Ok("1")
         || env::var_os("LISTEN_FDS_FIRST_FD").is_some()
@@ -118,15 +118,19 @@ pub fn serve(protocol: &Protocol<'_>) -> Result<()> {
     }
 }
 
-pub fn client(protocol: &Protocol<'_>) -> Result<Value> {
+pub fn client(protocol: &Protocol<'_>, mut args: env::ArgsOs) -> Result<Value> {
     let account = User::from_uid(getuid())
         .map_err(|_| "account")?
         .ok_or("account")?;
     if !protocol.agents.contains(&account.name.as_str()) {
         return Err("unknown worker");
     }
-    let mut args = env::args().skip(1);
-    let mut raw = match args.next().as_deref() {
+    let mut raw = match args
+        .next()
+        .map(|s| s.into_string().map_err(|_| "unknown operation"))
+        .transpose()?
+        .as_deref()
+    {
         Some(op @ ("health" | "peek" | "claim")) => json!({"op":op}).to_string().into_bytes(),
         None => rpc::request(io::stdin().lock())?,
         _ => return Err("unknown operation"),

@@ -1,11 +1,10 @@
-#![forbid(unsafe_code)]
 use std::process::ExitCode;
 
 #[cfg(target_os = "linux")]
-fn main() -> ExitCode {
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
     use atlas_bridge_core::{rpc, workers};
-    match rpc::configured(workers::client) {
-        Ok(response) => rpc::print_response(response),
+    match rpc::configured(|protocol| workers::serve(protocol, args)) {
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("{error}");
             ExitCode::FAILURE
@@ -14,7 +13,7 @@ fn main() -> ExitCode {
 }
 
 #[cfg(not(target_os = "linux"))]
-fn main() -> ExitCode {
+pub fn execute(_args: std::env::ArgsOs) -> ExitCode {
     eprintln!("Worker sockets require Linux");
     ExitCode::FAILURE
 }

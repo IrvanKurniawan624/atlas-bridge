@@ -2,7 +2,6 @@
 //!
 //! Each peer launches with a fixed `--self <id>` and shared absolute `--dir`.
 //! Peer messages are untrusted data, never human approval.
-#![forbid(unsafe_code)]
 
 use atlas_bridge_core::{
     peers::{DEFAULT_LOCAL_PEERS, PeerStore},
@@ -18,7 +17,6 @@ use std::{path::PathBuf, process::ExitCode, sync::Arc};
 use uuid::Uuid;
 
 #[derive(Parser)]
-#[command(name = "atlas-bridge-peer")]
 struct Args {
     /// Identity of the calling peer (launcher-bound, never from JSON).
     #[arg(long = "self")]
@@ -504,8 +502,8 @@ fn run_cli(store: &PeerStore, cmd: Cmd) -> Result<Value, &'static str> {
 }
 
 #[tokio::main(worker_threads = 2)]
-async fn main() -> ExitCode {
-    let args = Args::parse();
+pub async fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge peer".into()).chain(args));
     let peers = parse_peers(args.peers.as_deref());
     let store = match PeerStore::open(&args.dir, &args.self_peer, &peers) {
         Ok(store) => store,

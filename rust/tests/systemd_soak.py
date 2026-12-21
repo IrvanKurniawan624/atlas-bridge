@@ -95,6 +95,7 @@ def main():
             f"RuntimeMaxSec={args.seconds + 180}",
             *(f"--setenv={k}={v}" for k, v in settings.items()),
             str(binary),
+            "workers",
         )
         try:
             require(prop("MainPID") == "0", "service was already active")

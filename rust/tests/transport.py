@@ -17,12 +17,8 @@ os.environ.update(ATLAS_AGENT_ID="control", ATLAS_AGENTS="alpha,beta")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from atlas_bridge import endpoint, protocol, worker_client  # noqa: E402
 
-bins = Path(sys.argv.pop(1)).resolve()
+binary = Path(sys.argv.pop(1)).resolve()
 linux = sys.platform == "linux"
-
-
-def binary(name):
-    return bins / ("atlas-bridge-" + name + (".exe" if os.name == "nt" else ""))
 
 
 class Transport(unittest.TestCase):
@@ -36,7 +32,7 @@ class Transport(unittest.TestCase):
     def call(self, tool, *args, payload=None, reject=False, **settings):
         data = payload if isinstance(payload, bytes) else json.dumps(payload).encode() + b"\n"
         proc = subprocess.run(
-            [binary(tool), *args],
+            [binary, tool, *args],
             input=data,
             capture_output=True,
             timeout=10,
@@ -120,10 +116,10 @@ if a[0]=="-F":
                "-o","BatchMode=yes","-o","IdentitiesOnly=yes","-o","StrictHostKeyChecking=yes",
                "-o","UpdateHostKeys=no","-o","ClearAllForwardings=yes",
                "-o","ConnectTimeout=6","fixture@invalid"]
-    os.execl(env["GATEWAY"],"gateway")
+    os.execl(env["GATEWAY"],"atlas-bridge","gateway")
 assert a==["-T","-a","-x","-o","BatchMode=yes","-o","StrictHostKeyChecking=yes",
                "-o","ClearAllForwardings=yes","test-alpha"]
-os.execl(env["ENDPOINT"],"endpoint","alpha","atlas","--queue-dir",env["ATLAS_QUEUE_DIR"])
+os.execl(env["ENDPOINT"],"atlas-bridge","endpoint","alpha","atlas","--queue-dir",env["ATLAS_QUEUE_DIR"])
 """,
             encoding="utf8",
         )
@@ -132,8 +128,8 @@ os.execl(env["ENDPOINT"],"endpoint","alpha","atlas","--queue-dir",env["ATLAS_QUE
         key.touch()
         self.env.update(
             PATH=str(self.root),
-            GATEWAY=str(binary("gateway")),
-            ENDPOINT=str(binary("endpoint")),
+            GATEWAY=str(binary),
+            ENDPOINT=str(binary),
             ATLAS_SSH_KEY=str(key),
             ATLAS_SSH_TARGET="fixture@invalid",
             ATLAS_SSH_ALIAS_PREFIX="test-",
@@ -187,7 +183,7 @@ if sys.argv[2]=="python":
     from atlas_bridge import workers
     workers.main()
 else:
-    os.execl(sys.argv[2],"workers")
+    os.execl(sys.argv[2],"atlas-bridge","workers")
 """
             with subprocess.Popen(
                 [
@@ -197,7 +193,7 @@ else:
                     "-c",
                     bootstrap,
                     str(fd),
-                    "python" if python else binary("workers"),
+                    "python" if python else binary,
                     sys.path[0],
                 ],
                 pass_fds=(fd,),
@@ -244,9 +240,13 @@ else:
             ATLAS_AGENTS=user, ATLAS_SOCKET_NAME="atlas-test-" + uuid4().hex, ATLAS_SERVER_USER=user
         )
         self.call("workers", reject=True)
+        launcher = self.root / "atlas-worker"
+        launcher.symlink_to(binary)
         with patch.dict(os.environ, self.env), patch.object(protocol, "AGENTS", (user,)):
             for python in [False, True]:
                 with self.server(python):
+                    health = subprocess.check_output([launcher, "health"], env=self.env, timeout=10)
+                    self.assertEqual(json.loads(health)["result"]["endpoint"], user)
                     self.assertEqual(
                         self.call("worker-client", "health")["result"]["endpoint"], user
                     )

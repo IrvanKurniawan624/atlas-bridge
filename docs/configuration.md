@@ -17,7 +17,7 @@ See sanitized templates:
 | `ATLAS_SOCKET_NAME` | No | `atlas-bridge-v1` | Abstract `AF_UNIX` socket name matching `ListenStream=@<name>`. |
 | `ATLAS_SERVER_USER` | For worker client | *(none)* | Expected Unix account owning the worker server for `SO_PEERCRED` verification. |
 | `ATLAS_WORKER_COMMAND` | No | `/usr/local/bin/atlas-worker` | Absolute path (no whitespace) invoked over SSH by `worker_adapter`. |
-| `ATLAS_SSH_ALIAS_PREFIX` | No | `atlas-` | Prefix used by `atlas-bridge-client` to form SSH aliases (`<prefix><agent>`). |
+| `ATLAS_SSH_ALIAS_PREFIX` | No | `atlas-` | Prefix used by `atlas-bridge client` to form SSH aliases (`<prefix><agent>`). |
 | `ATLAS_SSH_TARGET` | For MCP remote ops | *(none)* | Controller SSH target (`user@host` or SSH alias) for `atlas_mcp`. |
 | `ATLAS_SSH_KEY` | No | `~/.ssh/atlas-bridge/id_ed25519` | Controller SSH private key path. |
 | `ATLAS_VAULT` | For `atlas_context` | *(none)* | Local read-only directory containing reference Markdown notes. |

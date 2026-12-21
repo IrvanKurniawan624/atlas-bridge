@@ -2,14 +2,12 @@
 
 This unpublished crate implements protocol v1, the queue, both SSH routes,
 a controller CLI, Linux worker sockets, the worker adapter, a stdio MCP
-server, local peer-to-peer SQLite inboxes (`atlas-bridge-peer`), the SQLite
+server, local peer-to-peer SQLite inboxes (`atlas-bridge peer`), the SQLite
 completion outbox (`outbox`) and the `verify`, `register` and `connect`
-helpers. [Install all native commands together](../docs/installation.md).
-The registration helpers use the adjacent Rust MCP server by default.
+helpers. [Install the executable](../docs/installation.md).
+The registration helpers use the built-in Rust MCP server by default.
 Use `--python` only for legacy integrations. The Python implementation
-remains available for compatibility tests and rollback. Rust currently
-builds separate executables. Single-binary packaging is planned. The Linux socket commands require
-Linux.
+remains available for compatibility tests and rollback. One executable provides all commands. Worker sockets require Linux.
 
 ## Try the queue locally
 
@@ -18,7 +16,7 @@ PowerShell with the default agent settings and a stable Rust toolchain
 
 ```powershell
 $queue = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-'{"op":"health"}' | cargo run --locked --quiet --bin atlas-bridge-endpoint -- alpha worker --queue-dir $queue
+'{"op":"health"}' | cargo run --locked --quiet --bin atlas-bridge -- endpoint alpha worker --queue-dir $queue
 ```
 
 The experimental binary requires an explicit queue path. It reads one JSON
@@ -39,13 +37,13 @@ settings are `ATLAS_AGENT_ID` and `ATLAS_AGENTS`.
 
 ## Experimental transports
 
-Build from this directory with `cargo build --locked --bins`. To try a local
+Build from this directory with `cargo build --locked --bin atlas-bridge`. To try a local
 prepare without sending anything, use a private working directory and a new
 file name. For example, in PowerShell after creating the temporary queue above
 
 ```powershell
 $event = Join-Path $queue 'request.json'
-cargo run --locked --quiet --bin atlas-bridge-client -- alpha prepare --event $event --runtime cli --summary Test --body Hello
+cargo run --locked --quiet --bin atlas-bridge -- client alpha prepare --event $event --runtime cli --summary Test --body Hello
 ```
 
 The event file contains plaintext. Preparation creates it exclusively with
@@ -58,19 +56,19 @@ and `wait` (0–300 seconds, plus the final SSH request).
 | --- | --- |
 | Controller alias route | Uses `ATLAS_SSH_ALIAS_PREFIX` (default `atlas-`) or `--ssh-prefix` plus the agent ID. Each SSH alias needs a forced endpoint with a fixed agent and controller role. |
 | Controller gateway route | `--gateway` uses `ATLAS_SSH_TARGET` and `ATLAS_SSH_KEY` (default `~/.ssh/atlas-bridge/id_ed25519`). Sends a single agent/request envelope. |
-| `atlas-bridge-gateway` | Expects a forced command with no arguments, rejects remote commands, and fixes the role to `atlas`. Authentication remains the responsibility of sshd. |
-| `atlas-bridge-workers` | Requires Linux socket activation with exactly one listener on descriptor 3. Maps peer UIDs to configured worker accounts. |
-| `atlas-bridge-worker-client` | Verifies the server UID against `ATLAS_SERVER_USER` before sending. Accepts `health`, `peek`, `claim` or one JSON request on stdin. |
+| `atlas-bridge gateway` | Expects a forced command with no arguments, rejects remote commands, and fixes the role to `atlas`. Authentication remains the responsibility of sshd. |
+| `atlas-bridge workers` | Requires Linux socket activation with exactly one listener on descriptor 3. Maps peer UIDs to configured worker accounts. |
+| `atlas-bridge worker-client` | Verifies the server UID against `ATLAS_SERVER_USER` before sending. Accepts `health`, `peek`, `claim` or one JSON request on stdin. |
 
 The gateway and worker server require an absolute `ATLAS_QUEUE_DIR`.
 The worker listener and client must agree on `ATLAS_SOCKET_NAME` (default
 `atlas-bridge-v1`, without the abstract socket prefix). Use a private directory
 and trusted launcher environment. Both SSH routes require existing trusted
-host keys. No installer or service files are switched to these binaries.
+host keys. No installer or service files are switched to this executable.
 
 ## MCP and worker adapter
 
-Run `cargo run --locked --bin atlas-bridge-mcp -- --demo` for a private echo
+Run `cargo run --locked --bin atlas-bridge -- mcp --demo` for a private echo
 server. An MCP client sends JSON lines on stdin and reads stdout. A demo
 process owns its temporary queue and never uses SSH, models or vault files.
 
@@ -81,7 +79,7 @@ at startup. The server runs up to 16 concurrent tool calls. Keep the same
 request ID for retries. A lost send acknowledgement triggers a read to check
 delivery. Cancelling a client call cannot undo a queued write.
 
-The worker-side `atlas-bridge-adapter` accepts `health`, `peek`, `claim`,
+The worker-side `atlas-bridge adapter` accepts `health`, `peek`, `claim`,
 `renew` and `reply` with `--host` and `--agent`. Use a trusted SSH alias.
 The remote executable defaults to `/usr/local/bin/atlas-worker`. Configure
 `ATLAS_WORKER_COMMAND` for a different path. Optional `ATLAS_WORKER_SSH_CONFIG`
@@ -99,18 +97,18 @@ must reference an absolute configuration file.
 
 ## Verification, registration and completion outbox
 
-- `atlas-bridge-verify` runs `--mode local` against a fresh temporary queue
+- `atlas-bridge verify` runs `--mode local` against a fresh temporary queue
   across all configured agents (send, retry deduplication, read, peek, claim,
   reply, follow-up handover, cancel, list), or `--mode mcp-stdio --config <path>`
   to verify all ten MCP tools over stdio.
-- `atlas-bridge-register` previews (by default) or explicitly writes
+- `atlas-bridge register` previews (by default) or explicitly writes
   (`--apply`, creating a `.bak` backup) TOML or JSON MCP client entries while
   rejecting concurrent modifications.
-- `atlas-bridge-connect` previews or registers `atlas-bridge` via the native
+- `atlas-bridge connect` previews or registers `atlas-bridge` via the native
   `codex`, `claude` or `agy` CLI (`both` for Codex + Claude, `all` for all
   three), checks existing Codex/Antigravity entries before adding, and
   includes `doctor` for a local stdio self-test.
-- [Local peer guide](../docs/peers.md) — `atlas-bridge-peer` provides separate local SQLite inboxes per peer (default
+- [Local peer guide](../docs/peers.md) — `atlas-bridge peer` provides separate local SQLite inboxes per peer (default
   `codex,claude,agy`) with launcher-bound `--self` identity, explicit absolute
   `--dir`, 120s claim leases, 6-turn and 1,000-conversation caps, idempotent
   UUIDv4 requests and zero SSH or automatic CLI wake-up. Use `mcp` for stdio
@@ -159,8 +157,8 @@ the Rust directory. Use the default Cargo target directory or substitute
 the absolute path to the worker binary.
 
 ```sh
-cargo build --locked --release --bin atlas-bridge-workers
-python3 -I -B tests/systemd_soak.py target/release/atlas-bridge-workers --seconds 600
+cargo build --locked --release --bin atlas-bridge
+python3 -I -B tests/systemd_soak.py target/release/atlas-bridge --seconds 600
 ```
 
 This starts a transient user socket with a random name and a private queue.

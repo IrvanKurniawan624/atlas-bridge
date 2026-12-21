@@ -1,11 +1,9 @@
 //! Experimental local endpoint. Agent, role and queue root must come from a trusted launcher.
-#![forbid(unsafe_code)]
 use atlas_bridge_core::rpc;
 use serde_json::Value;
 use std::{env, io, path::PathBuf, process::ExitCode};
 
-fn run() -> Result<Value, &'static str> {
-    let mut args = env::args_os().skip(1);
+fn run(mut args: env::ArgsOs) -> Result<Value, &'static str> {
     let agent = args
         .next()
         .and_then(|s| s.into_string().ok())
@@ -28,7 +26,7 @@ fn run() -> Result<Value, &'static str> {
     rpc::configured(|protocol| protocol.dispatch(&root, &agent, &role, &raw))
 }
 
-fn main() -> ExitCode {
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
     let _deadline = rpc::deadline(20);
-    rpc::print_response(rpc::envelope(run(), "Request rejected"))
+    rpc::print_response(rpc::envelope(run(args), "Request rejected"))
 }

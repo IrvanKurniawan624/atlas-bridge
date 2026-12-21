@@ -7,7 +7,7 @@ fn mixed_version_queues() {
             "-I",
             "-B",
             "tests/queues.py",
-            env!("CARGO_BIN_EXE_atlas-bridge-endpoint"),
+            env!("CARGO_BIN_EXE_atlas-bridge"),
         ])
         .status()
         .unwrap();

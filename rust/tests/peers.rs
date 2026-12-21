@@ -168,11 +168,12 @@ fn three_peer_mcp_two_way_exchange_without_ssh() {
         .prefix("atlas-peers-mcp-")
         .tempdir()
         .unwrap();
-    let bin = env!("CARGO_BIN_EXE_atlas-bridge-peer");
+    let bin = env!("CARGO_BIN_EXE_atlas-bridge");
     let spawn = |self_peer: &str| {
         let spec = ServerSpec {
             command: bin.to_owned(),
             args: vec![
+                "peer".to_owned(),
                 "--self".into(),
                 self_peer.into(),
                 "--peers".into(),

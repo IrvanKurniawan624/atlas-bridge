@@ -1,5 +1,4 @@
 //! Controller CLI for prepared event files and the two restricted SSH routes.
-#![forbid(unsafe_code)]
 use atlas_bridge_core::{Event, Message, Protocol, queue::MAX_REQUEST_BYTES, rpc, ssh::Route};
 use chrono::{DateTime, Utc};
 use clap::{Parser, ValueEnum};
@@ -156,8 +155,8 @@ fn run(args: &Args, protocol: &Protocol<'_>) -> Result<Value> {
     }
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge client".into()).chain(args));
     match rpc::configured(|p| run(&args, p)) {
         Ok(response) => {
             println!("{response}");

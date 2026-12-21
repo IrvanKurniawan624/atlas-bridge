@@ -1,5 +1,4 @@
 //! Forced SSH gateway. Caller authentication belongs to sshd.
-#![forbid(unsafe_code)]
 use atlas_bridge_core::rpc;
 use serde::Deserialize;
 use serde_json::{Value, value::RawValue};
@@ -13,10 +12,8 @@ struct Envelope<'a> {
     request: &'a RawValue,
 }
 
-fn run() -> Result<Value, &'static str> {
-    if env::args_os().len() != 1
-        || env::var_os("SSH_ORIGINAL_COMMAND").is_some_and(|s| !s.is_empty())
-    {
+fn run(mut args: env::ArgsOs) -> Result<Value, &'static str> {
+    if args.next().is_some() || env::var_os("SSH_ORIGINAL_COMMAND").is_some_and(|s| !s.is_empty()) {
         return Err("unexpected command");
     }
     let root = rpc::queue_root()?;
@@ -27,7 +24,7 @@ fn run() -> Result<Value, &'static str> {
     })
 }
 
-fn main() -> ExitCode {
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
     let _deadline = rpc::deadline(20);
-    rpc::print_response(rpc::envelope(run(), "Rejected by Atlas endpoint"))
+    rpc::print_response(rpc::envelope(run(args), "Rejected by Atlas endpoint"))
 }

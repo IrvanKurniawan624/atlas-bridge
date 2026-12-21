@@ -4,7 +4,8 @@ use std::process::Command;
 
 #[test]
 fn verify_local_passes() {
-    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-verify"))
+    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("verify")
         .args(["--mode", "local"])
         .output()
         .unwrap();
@@ -28,8 +29,8 @@ fn verify_mcp_stdio_checks_rust_demo_server() {
     let config = json!({
         "mcpServers": {
             "atlas": {
-                "command": env!("CARGO_BIN_EXE_atlas-bridge-mcp"),
-                "args": ["--demo"],
+                "command": env!("CARGO_BIN_EXE_atlas-bridge"),
+                "args": ["mcp", "--demo"],
                 "env": {
                     "ATLAS_AGENT_ID": "atlas-client",
                     "ATLAS_AGENTS": "alpha,beta"
@@ -38,7 +39,8 @@ fn verify_mcp_stdio_checks_rust_demo_server() {
         }
     });
     fs::write(&config_path, serde_json::to_string_pretty(&config).unwrap()).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-verify"))
+    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("verify")
         .args([
             "--mode",
             "mcp-stdio",
@@ -72,7 +74,8 @@ fn register_dry_run_apply_backup_and_idempotency() {
     )
     .unwrap();
 
-    let dry = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-register"))
+    let dry = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("register")
         .args([
             "--format",
             "json",
@@ -89,7 +92,8 @@ fn register_dry_run_apply_backup_and_idempotency() {
     assert!(String::from_utf8_lossy(&dry.stdout).contains("would update:"));
     assert!(!json_path.with_extension("json.bak").exists());
 
-    let apply = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-register"))
+    let apply = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("register")
         .args([
             "--format",
             "json",
@@ -116,12 +120,16 @@ fn register_dry_run_apply_backup_and_idempotency() {
     );
     assert_eq!(
         saved["mcpServers"]["atlas"]["command"],
-        env!("CARGO_BIN_EXE_atlas-bridge-mcp")
+        env!("CARGO_BIN_EXE_atlas-bridge")
     );
-    assert_eq!(saved["mcpServers"]["atlas"]["args"], serde_json::json!([]));
+    assert_eq!(
+        saved["mcpServers"]["atlas"]["args"],
+        serde_json::json!(["mcp"])
+    );
     assert_eq!(saved["mcpServers"]["other"]["command"], "x");
 
-    let second = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-register"))
+    let second = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("register")
         .args([
             "--format",
             "json",
@@ -136,7 +144,8 @@ fn register_dry_run_apply_backup_and_idempotency() {
 
     // TOML config round-trip.
     let toml_path = dir.path().join("config.toml");
-    let toml_apply = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-register"))
+    let toml_apply = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("register")
         .args([
             "--format",
             "toml",
@@ -166,25 +175,29 @@ fn register_dry_run_apply_backup_and_idempotency() {
 
 #[test]
 fn connect_validation_errors() {
-    let bad_combo = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-connect"))
+    let bad_combo = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("connect")
         .args(["codex", "--agents", "alpha"])
         .output()
         .unwrap();
     assert!(!bad_combo.status.success());
 
-    let missing_ssh = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-connect"))
+    let missing_ssh = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("connect")
         .args(["codex", "--target", "user@example.invalid"])
         .output()
         .unwrap();
     assert!(!missing_ssh.status.success());
 
-    let doctor_extra = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-connect"))
+    let doctor_extra = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("connect")
         .args(["doctor", "--name", "custom"])
         .output()
         .unwrap();
     assert!(!doctor_extra.status.success());
 
-    let bad_name = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-connect"))
+    let bad_name = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("connect")
         .args(["claude", "--name", "bad name!"])
         .output()
         .unwrap();
@@ -193,7 +206,8 @@ fn connect_validation_errors() {
 
 #[test]
 fn native_connect_checks_all_clients_without_python() {
-    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge-connect"))
+    let output = Command::new(env!("CARGO_BIN_EXE_atlas-bridge"))
+        .arg("connect")
         .arg("all")
         .env("PATH", "")
         .output()

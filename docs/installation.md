@@ -7,23 +7,31 @@ Use stable Rust with edition 2024 support, Cargo and a native C toolchain for bu
 From a trusted checkout root, run the following in a shell where Cargo is available.
 
 ```sh
-cargo install --locked --path rust --bins
-atlas-bridge-connect doctor
-atlas-bridge-verify --mode local
+cargo install --locked --path rust --bin atlas-bridge
+atlas-bridge connect doctor
+atlas-bridge verify --mode local
 ```
 
-Cargo normally installs into `~/.cargo/bin`. Keep the executables together. Registration looks for `atlas-bridge-mcp` beside the helper and records its absolute path. If an old environment is active, check `Get-Command atlas-bridge-connect` in PowerShell or `command -v atlas-bridge-connect` on Linux before applying changes.
+Cargo normally installs into `~/.cargo/bin`. Registration records the absolute path of `atlas-bridge` (`atlas-bridge.exe` on Windows) and passes `mcp` as its first argument. If an old environment is active, check `Get-Command atlas-bridge` in PowerShell or `command -v atlas-bridge` on Linux before applying changes.
 
 ## Try a build without installing
 
 ```sh
-cargo build --locked --manifest-path rust/Cargo.toml --bins
-./rust/target/debug/atlas-bridge-connect doctor
+cargo build --locked --manifest-path rust/Cargo.toml --bin atlas-bridge
+./rust/target/debug/atlas-bridge connect doctor
 ```
 
-On Windows run `.\rust\target\debug\atlas-bridge-connect.exe doctor`. If you set `CARGO_TARGET_DIR`, use that directory in place of `rust/target`. Avoid registering a disposable build that will disappear during cleanup.
+On Windows run `.\rust\target\debug\atlas-bridge.exe connect doctor`. If you set `CARGO_TARGET_DIR`, use that directory in place of `rust/target`. Avoid registering a disposable build that will disappear during cleanup.
 
 [Connect an assistant](integrations/clients.md) or [test a local handoff](peers.md). No Python interpreter is required for these native commands.
+
+## Migrating from separate Rust executables
+
+Install into a separate directory first with `cargo install --locked --path rust --bin atlas-bridge --root <new-directory>`. Keep the previous installation for rollback. An in-place Cargo upgrade can remove old launchers.
+
+Change `atlas-bridge-peer --self codex ...` to `atlas-bridge peer --self codex ...`. In JSON or TOML, use the new executable path as the command and prepend `peer` or `mcp` to the arguments. See [peer configuration](peers.md) and [controller configuration](integrations/mcp.md).
+
+For callers that require an old name, create a link beside the executable. Use `ln -s atlas-bridge atlas-bridge-mcp` on Linux or `New-Item -ItemType HardLink -Path .\atlas-bridge-mcp.exe -Target .\atlas-bridge.exe` in PowerShell. Links are optional and must be created manually. Recreate hard links after replacing the executable. Review [service migration](operations.md) before changing SSH or systemd launchers.
 
 ## Legacy Python
 

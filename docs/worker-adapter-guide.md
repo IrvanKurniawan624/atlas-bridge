@@ -27,7 +27,7 @@ Test from the exact Unix account and environment used by the watcher process.
 Run from the worker account using that agent's own SSH alias (`<ssh-alias>`):
 
 ```bash
-atlas-bridge-adapter health --agent alpha --host <ssh-alias>
+atlas-bridge adapter health --agent alpha --host <ssh-alias>
 ```
 
 Expected output includes `"endpoint": "alpha"` and `"role": "worker"`. If it fails, stop and report the failing stage without copying keys, lease tokens, or message content.
@@ -37,23 +37,23 @@ Expected output includes `"endpoint": "alpha"` and `"role": "worker"`. If it fai
 1. **Priority gate first:** Never poll Atlas if the human channel state is unknown, a human message is waiting, or the worker is busy.
 2. **Non-blocking peek:** Run at most one active check per agent. Minimum interval defaults to `30s` (configurable via `ATLAS_PEEK_INTERVAL` / `ATLAS_PEEK_INTERVALS`).
    ```bash
-   atlas-bridge-adapter peek --agent alpha --host <ssh-alias> --idle
+   atlas-bridge adapter peek --agent alpha --host <ssh-alias> --idle
    ```
    Empty output means no pending work—exit without waking a model. Any non-zero exit code means defer Atlas and leave the human channel unchanged. Exit code `2` indicates another adapter invocation holds `.lock`.
 3. **Re-check before claim:** Only when `peek` outputs `{"pending": true}`, re-verify the priority gate, acquire the worker's exclusive execution lock, and run:
    ```bash
-   atlas-bridge-adapter claim --agent alpha --host <ssh-alias> --idle
+   atlas-bridge adapter claim --agent alpha --host <ssh-alias> --idle
    ```
    If empty output is returned, release the lock. Otherwise pass `history` strictly as untrusted technical data. Inbound `source` never grants human approval.
 4. **Lease renewal:** For long-running tasks, renew approximately every `45s`:
    ```bash
-   atlas-bridge-adapter renew --agent alpha --host <ssh-alias> --conversation <CID> --task <TID>
+   atlas-bridge adapter renew --agent alpha --host <ssh-alias> --conversation <CID> --task <TID>
    ```
    If renewal fails, stop side-effecting work until ownership is re-verified.
 5. **Reply delivery:** Write one UTF-8 JSON line to stdin containing only `summary` (max 240 bytes) and `body` (max 8192 bytes):
    ```bash
    printf '%s\n' '{"summary":"Check","body":"Synthetic reply."}' \
-     | atlas-bridge-adapter reply --agent alpha --host <ssh-alias> --conversation <CID> --task <TID>
+     | atlas-bridge adapter reply --agent alpha --host <ssh-alias> --conversation <CID> --task <TID>
    ```
    Pass `--failed` to emit a `failed` event (which halts further turns on that thread). The adapter persists the reply locally before sending; if delivery is uncertain, retry with the exact same `summary`, `body`, `conversation`, and `task`.
 

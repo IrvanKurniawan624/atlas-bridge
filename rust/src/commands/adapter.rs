@@ -1,5 +1,4 @@
 //! Worker SSH adapter. Only the caller can confirm higher-priority work is idle.
-#![forbid(unsafe_code)]
 use atlas_bridge_core::{Event, Message, Protocol, rpc, ssh};
 use clap::{Parser, ValueEnum};
 use serde::{Deserialize, Serialize};
@@ -273,8 +272,8 @@ fn run(args: &Args, p: &Protocol<'_>) -> Result<Value> {
     Ok(result)
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge adapter".into()).chain(args));
     match rpc::configured(|protocol| run(&args, protocol)) {
         Ok(value) => {
             if !value.is_null() {

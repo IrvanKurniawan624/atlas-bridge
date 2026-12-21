@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "atlas": {
-      "command": "/absolute/path/to/atlas-bridge-mcp",
-      "args": [],
+      "command": "/absolute/path/to/atlas-bridge",
+      "args": ["mcp"],
       "env": {
         "ATLAS_AGENT_ID": "atlas-client",
         "ATLAS_AGENTS": "alpha,beta,gamma,delta",

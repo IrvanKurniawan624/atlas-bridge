@@ -18,9 +18,7 @@ os.environ.update(ATLAS_AGENT_ID="control", ATLAS_AGENTS="alpha,beta")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 from atlas_bridge import endpoint, protocol, worker_adapter  # noqa: E402
 
-bins = Path(sys.argv.pop(1)).resolve()
-mcp_bin = bins / ("atlas-bridge-mcp.exe" if os.name == "nt" else "atlas-bridge-mcp")
-adapter = bins / "atlas-bridge-adapter"
+binary = Path(sys.argv.pop(1)).resolve()
 linux = sys.platform == "linux"
 
 
@@ -50,13 +48,13 @@ raw=sys.stdin.buffer.readline()
 query=json.loads(raw)
 if sys.argv[1]=="-F":
     assert sys.argv[-1]=="fixture@invalid"
-    cmd=[os.environ["GATEWAY"]]
+    cmd=[os.environ["GATEWAY"],"gateway"]
     op=query["request"]["op"]
 else:
     assert sys.argv[-2:]==["test-worker","/usr/local/bin/atlas-worker"]
     assert all(s in sys.argv for s in ("StrictHostKeyChecking=yes","BatchMode=yes",
                                        "ClearAllForwardings=yes","ConnectTimeout=8"))
-    cmd=[os.environ["ENDPOINT"],"alpha","worker","--queue-dir",os.environ["ATLAS_QUEUE_DIR"]]
+    cmd=[os.environ["ENDPOINT"],"endpoint","alpha","worker","--queue-dir",os.environ["ATLAS_QUEUE_DIR"]]
     op=query["op"]
 with (root/"calls").open("a") as f:
     print(op,file=f)
@@ -74,14 +72,14 @@ sys.exit(p.returncode)
             )
             ssh.chmod(0o700)
             self.env.update(
-                ENDPOINT=str(bins / "atlas-bridge-endpoint"),
-                GATEWAY=str(bins / "atlas-bridge-gateway"),
+                ENDPOINT=str(binary),
+                GATEWAY=str(binary),
             )
 
     @contextmanager
     def server(self, demo=True, **env):
         with subprocess.Popen(
-            [mcp_bin, *(["--demo"] if demo else [])],
+            [binary, "mcp", *(["--demo"] if demo else [])],
             env=self.env | env,
             cwd=self.root,
             stdin=subprocess.PIPE,
@@ -223,7 +221,7 @@ sys.exit(p.returncode)
 
     def worker(self, op, *args, code=0, data=None, **env):
         p = subprocess.run(
-            [adapter, op, "--host", "test-worker", "--agent", "alpha", *args],
+            [binary, "adapter", op, "--host", "test-worker", "--agent", "alpha", *args],
             input=json.dumps(data).encode() + b"\n",
             env=self.env | env,
             capture_output=True,
@@ -287,7 +285,7 @@ sys.exit(p.returncode)
 
         async def verify():
             server = StdioServerParameters(
-                command=str(mcp_bin), args=["--demo"], env=self.env, cwd=self.root
+                command=str(binary), args=["mcp", "--demo"], env=self.env, cwd=self.root
             )
             async with stdio_client(server) as streams, ClientSession(*streams) as client:
                 await client.initialize()

@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*.*.*-beta.*']
   pull_request:
     branches: [main]
 
@@ -35,44 +36,43 @@ jobs:
         run: cargo fmt --manifest-path rust/Cargo.toml --check
       - name: Lint all Rust targets
         run: cargo clippy --manifest-path rust/Cargo.toml --locked --all-targets -- -D warnings
-      - name: Test native binaries and interoperability
+      - name: Test the CLI and interoperability
         run: cargo test --manifest-path rust/Cargo.toml --locked
-      - name: Build optimized binaries
-        run: cargo build --manifest-path rust/Cargo.toml --locked --release --bins
+      - name: Build optimized executable
+        run: cargo build --manifest-path rust/Cargo.toml --locked --release --bin atlas-bridge
       - name: Check standalone echo
-        run: ./rust/target/release/atlas-bridge-connect doctor
+        run: ./rust/target/release/atlas-bridge connect doctor
       - name: Verify local worker lifecycle
-        run: ./rust/target/release/atlas-bridge-verify --mode local
-      - name: Package native tools
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: ./rust/target/release/atlas-bridge verify --mode local
+      - name: Package standalone executable
+        if: github.event_name == 'push'
         shell: bash
         run: |
           set -eu
-          tools=(adapter client connect endpoint gateway mcp peer register verify)
-          ext=.exe
-          if [[ "$RUNNER_OS" == Linux ]]; then
-            tools+=(workers worker-client)
-            ext=""
+          exe=atlas-bridge
+          if [[ "$RUNNER_OS" == Windows ]]; then exe=atlas-bridge.exe; fi
+          test "$RUNNER_ARCH" = X64
+          version=$(python -c 'import tomllib; print(tomllib.load(open("rust/Cargo.toml", "rb"))["package"]["version"])')
+          test "$(rust/target/release/$exe --version)" = "atlas-bridge $version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
           fi
           mkdir bundle
-          cp LICENSE bundle/
-          for tool in "${tools[@]}"; do
-            cp "rust/target/release/atlas-bridge-$tool$ext" bundle/
-          done
-          (cd bundle && sha256sum atlas-bridge-* > SHA256SUMS)
+          cp LICENSE "rust/target/release/$exe" bundle/
+          (cd bundle && sha256sum "$exe" > SHA256SUMS)
           if [[ "$RUNNER_OS" == Linux ]]; then
-            tar -czf atlas-bridge-linux.tar.gz -C bundle .
+            tar -czf atlas-bridge-linux-x64.tar.gz -C bundle .
           else
-            python -m zipfile -c atlas-bridge-windows.zip bundle/*
+            python -m zipfile -c atlas-bridge-windows-x64.zip bundle/*
           fi
       - name: Upload CI builds
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: atlas-bridge-${{ runner.os }}-${{ runner.arch }}
           path: |
-            atlas-bridge-linux.tar.gz
-            atlas-bridge-windows.zip
+            atlas-bridge-linux-x64.tar.gz
+            atlas-bridge-windows-x64.zip
           if-no-files-found: error
           retention-days: 14
 
@@ -168,3 +168,42 @@ jobs:
               raise SystemExit(1)
           print("All Markdown links, UTF-8 encodings, and SVG files are valid.")
           PY
+
+  prerelease:
+    name: Publish verified beta
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [rust, test, docs-and-diagrams]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Collect tested archives and publish a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+          gh run download "$GITHUB_RUN_ID" -n atlas-bridge-Linux-X64 -D linux
+          gh run download "$GITHUB_RUN_ID" -n atlas-bridge-Windows-X64 -D windows
+          cp linux/atlas-bridge-linux-x64.tar.gz windows/atlas-bridge-windows-x64.zip .
+          tar -xzf atlas-bridge-linux-x64.tar.gz -C linux
+          unzip -q atlas-bridge-windows-x64.zip -d windows
+          (cd linux && sha256sum -c SHA256SUMS)
+          (cd windows && sha256sum -c SHA256SUMS)
+          sha256sum atlas-bridge-linux-x64.tar.gz atlas-bridge-windows-x64.zip > SHA256SUMS
+          cat > notes.md <<'NOTES'
+          > [!WARNING]
+          > **Early beta. Do not use in production.** Use disposable data and isolated profiles. Upgrades, rollback and extended operation are still under test.
+
+          One Rust executable includes eleven commands, local peer inboxes, the MCP servers and setup for Codex, Claude Code and Antigravity. Worker sockets require Linux.
+
+          Download the x64 archive for your OS and check its SHA-256 against `SHA256SUMS`. Extract it and run `./atlas-bridge connect doctor` or `.\atlas-bridge.exe connect doctor` in PowerShell. The offline demo requires neither Python nor Rust.
+
+          **Upgrading from separate executables?** Existing launchers need updated arguments or compatibility links. See the [migration guide](https://github.com/IrvanKurniawan624/atlas-bridge/blob/main/docs/installation.md#migrating-from-separate-rust-executables).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease --latest=false \
+            --title "Atlas Bridge $GITHUB_REF_NAME" --notes-file notes.md \
+            atlas-bridge-linux-x64.tar.gz atlas-bridge-windows-x64.zip SHA256SUMS

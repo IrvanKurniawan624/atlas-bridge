@@ -2,7 +2,6 @@
 //!
 //! Never modifies user configuration unless `--apply` is explicitly passed.
 //! Creates a `.bak` backup before writing any existing file.
-#![forbid(unsafe_code)]
 
 use atlas_bridge_core::mcp_check::strip_bom;
 use clap::{Parser, ValueEnum};
@@ -21,7 +20,6 @@ enum Format {
 }
 
 #[derive(Parser)]
-#[command(name = "atlas-bridge-register")]
 struct Args {
     /// Config format.
     #[arg(long, value_enum)]
@@ -203,7 +201,7 @@ fn run(args: &Args) -> Result<(), &'static str> {
     let command_args: &[&str] = if args.python.is_some() {
         &["-m", "atlas_bridge.atlas_mcp"]
     } else {
-        &[]
+        &["mcp"]
     };
     let action = if args.apply {
         "updated"
@@ -250,8 +248,8 @@ fn run(args: &Args) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge register".into()).chain(args));
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {

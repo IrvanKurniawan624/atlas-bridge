@@ -4,7 +4,11 @@
 [![Rust](https://img.shields.io/badge/Rust-2024-934a28)](docs/installation.md)
 [![MIT license](https://img.shields.io/badge/license-MIT-168568)](LICENSE)
 
-**Hand work between AI assistants on one computer or send it to a worker on another machine.** Atlas Bridge is a Rust CLI and MCP server. A sender can close its session and come back later to read the reply.
+> [!WARNING]
+> **Early beta. Do not use Atlas Bridge in production.**
+> Start with the offline demo and disposable data. Commands, configuration and stored data formats may change between builds. We have not yet verified production upgrades, rollback or long-running reliability. Keep live queues, real credentials and sensitive conversations out of your test setup.
+
+**Hand work between AI assistants on one computer or send it to a worker on another machine.** One Rust executable includes the CLI and both MCP servers. A sender can close its session and come back later to read the reply.
 
 | Goal | Use | Where work lives |
 | --- | --- | --- |
@@ -21,18 +25,24 @@ A successful send means the task is queued. The recipient still needs to check i
 From a trusted checkout with stable Rust and a C toolchain, run these commands at the repository root. The first build downloads dependencies. The checks run locally without SSH, API keys or Python.
 
 ```sh
-cargo install --locked --path rust --bins
-atlas-bridge-connect doctor
-atlas-bridge-verify --mode local
+cargo install --locked --path rust --bin atlas-bridge
+atlas-bridge connect doctor
+atlas-bridge verify --mode local
 ```
 
 Look for `10 tools verified. Local echo passed.` and a successful lifecycle check for each configured worker. For setup without installing on PATH, see [installation](docs/installation.md).
 
-Preview controller registration with `atlas-bridge-connect codex`, `atlas-bridge-connect claude` or `atlas-bridge-connect agy`. Add `--apply` only after checking the preview. For direct assistant-to-assistant messaging, follow the [two-peer walkthrough](docs/peers.md).
+Preview controller registration with `atlas-bridge connect codex`, `atlas-bridge connect claude` or `atlas-bridge connect agy`. Add `--apply` only after checking the preview. For direct assistant-to-assistant messaging, follow the [two-peer walkthrough](docs/peers.md).
+
+### Download the beta
+
+Choose the Windows x64 ZIP or Linux x64 tarball from [GitHub Releases](https://github.com/IrvanKurniawan624/atlas-bridge/releases). Compare the archive's SHA-256 hash with its entry in `SHA256SUMS` before extracting it. Use `Get-FileHash <archive>` in PowerShell or `sha256sum <archive>` on Linux.
+
+From the extracted directory, run `./atlas-bridge --version` and `./atlas-bridge connect doctor`. On Windows use `.\atlas-bridge.exe` in place of `./atlas-bridge`. No Rust or Python installation is needed for the demo. If you used the earlier separate executables, read the [migration guide](docs/installation.md#migrating-from-separate-rust-executables) first.
 
 ### Try a CI build
 
-Open a successful [main branch build](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush) and download the artifact for your OS. Extract the archives and run the two checks above from the extracted directory using `./` before each command. Each bundle includes `SHA256SUMS`. Linux also includes the worker socket tools. These development builds expire after 14 days.
+Open a successful [main branch build](https://github.com/IrvanKurniawan624/atlas-bridge/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush) and download the artifact for your OS. Extract the archives and run the two checks above from the extracted directory using `./` before each command. Each bundle includes `SHA256SUMS`. The Linux executable also supports worker sockets. These development builds expire after 14 days.
 
 ## How the SSH bridge works
 

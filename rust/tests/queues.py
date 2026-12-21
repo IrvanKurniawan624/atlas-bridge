@@ -30,7 +30,7 @@ class MixedQueue(unittest.TestCase):
     def rust(self, role, query, agent="alpha"):
         payload = json.dumps(query) if isinstance(query, dict) else query
         p = subprocess.run(
-            [binary, agent, role, "--queue-dir", self.root],
+            [binary, "endpoint", agent, role, "--queue-dir", self.root],
             input=payload.encode(),
             capture_output=True,
             timeout=10,

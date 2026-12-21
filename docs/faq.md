@@ -6,7 +6,7 @@ New Rust installations can run the controller, peer inboxes and worker tools wit
 
 ### Do I need a model or an API key?
 
-No. Run `atlas-bridge-connect doctor` or [try a local handoff](peers.md) offline. A model is one possible worker implementation.
+No. Run `atlas-bridge connect doctor` or [try a local handoff](peers.md) offline. A model is one possible worker implementation.
 
 ### Can I use Windows?
 

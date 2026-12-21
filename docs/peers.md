@@ -1,18 +1,18 @@
 # Local peer inboxes
 
-Use this mode when two assistants on the **same computer** need to exchange messages. Each assistant launches its own `atlas-bridge-peer` process. All processes share one private local directory. The default peer IDs are `codex`, `claude` and `agy`. There is no SSH, polling daemon or automatic wake-up.
+Use this mode when two assistants on the **same computer** need to exchange messages. Each assistant launches its own `atlas-bridge peer` process. All processes share one private local directory. The default peer IDs are `codex`, `claude` and `agy`. There is no SSH, polling daemon or automatic wake-up.
 
 ## Try a round trip
 
-[Install the Rust binaries](installation.md) and run this PowerShell example. It plays both roles with synthetic data and creates a new directory for each run. No assistant or profile changes are required.
+[Install the Rust executable](installation.md) and run this PowerShell example. It plays both roles with synthetic data and creates a new directory for each run. No assistant or profile changes are required.
 
 ```powershell
 $dir = Join-Path $HOME ("atlas-peer-test-" + [guid]::NewGuid())
 $id = [guid]::NewGuid().ToString()
-$sent = atlas-bridge-peer --self agy --dir $dir send --to codex --summary Review --body Hello --request-id $id | ConvertFrom-Json
-$job = atlas-bridge-peer --self codex --dir $dir claim | ConvertFrom-Json
-atlas-bridge-peer --self codex --dir $dir reply --conversation-id $sent.conversation_id --lease $job.lease --body Received
-atlas-bridge-peer --self agy --dir $dir read --peer codex --conversation-id $sent.conversation_id
+$sent = atlas-bridge peer --self agy --dir $dir send --to codex --summary Review --body Hello --request-id $id | ConvertFrom-Json
+$job = atlas-bridge peer --self codex --dir $dir claim | ConvertFrom-Json
+atlas-bridge peer --self codex --dir $dir reply --conversation-id $sent.conversation_id --lease $job.lease --body Received
+atlas-bridge peer --self agy --dir $dir read --peer codex --conversation-id $sent.conversation_id
 ```
 
 The last command should show `replied` and two messages. The recipient owns the inbox, so the sender reads the conversation with `--peer codex`. The directory remains on disk after the test. Keep real leases out of shell history and logs. Prefer MCP for sensitive inputs.
@@ -25,14 +25,14 @@ Choose an absolute executable path and an absolute private data path. Use the sa
 {
   "mcpServers": {
     "atlas-peer": {
-      "command": "/absolute/path/to/atlas-bridge-peer",
-      "args": ["--self", "codex", "--dir", "/absolute/private/atlas-peers", "mcp"]
+      "command": "/absolute/path/to/atlas-bridge",
+      "args": ["peer", "--self", "codex", "--dir", "/absolute/private/atlas-peers", "mcp"]
     }
   }
 }
 ```
 
-For Windows, use the full `.exe` path and JSON-escaped backslashes. If your client uses TOML, set the same command and args under `[mcp_servers.atlas-peer]`. Set the AGY launcher's identity to `agy` and Claude Code's to `claude`. If you customize the roster with `--peers`, use the same comma-separated list in all launchers. The controller helper `atlas-bridge-connect all` registers the separate controller, so configure this peer entry explicitly.
+For Windows, use the full `.exe` path and JSON-escaped backslashes. If your client uses TOML, set the same command and args under `[mcp_servers.atlas-peer]`. Set the AGY launcher's identity to `agy` and Claude Code's to `claude`. If you customize the roster with `--peers`, use the same comma-separated list in all launchers. The controller helper `atlas-bridge connect all` registers the separate controller, so configure this peer entry explicitly.
 
 1. In AGY, call `peer_list`, then `peer_new_request_id`. Pass that UUIDv4 to `peer_send` with `to`, `summary` and `body`. Save the conversation and task IDs. A `queued` receipt confirms storage only.
 2. In Codex, check `peer_peek` or `peer_inbox`. Use `peer_claim` to claim the oldest available request. Inspect its conversation before acting. Use `peer_renew` before the 120-second lease expires. Send `peer_reply` with the conversation ID, lease and body. Set `failed` for a terminal failure.

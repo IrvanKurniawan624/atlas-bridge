@@ -1,5 +1,4 @@
 //! Preview or register a stdio server using each assistant's own MCP CLI.
-#![forbid(unsafe_code)]
 
 use atlas_bridge_core::{
     mcp_check::{McpProbe, ServerSpec, check_tools, validate_server_name, validate_ssh_target},
@@ -29,7 +28,6 @@ enum ClientChoice {
 }
 
 #[derive(Parser)]
-#[command(name = "atlas-bridge-connect")]
 struct Args {
     /// Assistant CLI to target, or `doctor` for a local check.
     #[arg(value_enum)]
@@ -74,7 +72,7 @@ impl Server {
                 "atlas_bridge.atlas_mcp".to_owned(),
             ]
         } else {
-            Vec::new()
+            vec!["mcp".to_owned()]
         };
         if self.demo {
             out.push("--demo".to_owned());
@@ -534,8 +532,8 @@ fn run(args: &Args) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn main() -> ExitCode {
-    let args = Args::parse();
+pub fn execute(args: std::env::ArgsOs) -> ExitCode {
+    let args = Args::parse_from(std::iter::once("atlas-bridge connect".into()).chain(args));
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
@@ -560,13 +558,16 @@ mod tests {
             demo: true,
             legacy: false,
         };
-        let cmd = server.command_args("atlas-bridge-mcp");
+        let cmd = server.command_args("atlas-bridge");
         let name_idx = cmd.iter().position(|t| t == "atlas-demo").unwrap();
         let type_idx = cmd.iter().position(|t| t == "--type").unwrap();
         let env_idx = cmd.iter().position(|t| t == "--env").unwrap();
         assert!(type_idx < name_idx);
         assert!(env_idx < name_idx);
-        assert_eq!(&cmd[name_idx + 1..], &["--", "atlas-bridge-mcp", "--demo"]);
+        assert_eq!(
+            &cmd[name_idx + 1..],
+            &["--", "atlas-bridge", "mcp", "--demo"]
+        );
         assert_eq!(server.removal(), "agy mcp remove atlas-demo");
     }
 }
